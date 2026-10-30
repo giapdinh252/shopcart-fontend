@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  /* 1. Màu thương hiệu / Chủ đạo (Brand / Primary) */
+  --color-primary: #003d29;            /* Xanh đậm thương hiệu Shopcart */
+  --color-primary-hover: #002a1c;
+  --color-primary-soft: #CEEAEC;      /* Rất nhạt, dịu mát (làm nền badge/card) */
+  --color-accent: #CFFF74;             /* Màu điểm nhấn Warm Lime */
+  --color-accent-soft: #E3FFA8;
+
+  /* 2. Màu nền & Nền phụ (Backgrounds) */
+  --color-bg-main: #ffffff;            /* Nền chính trắng */
+  --color-bg-subtle: #F7F9F1;          /* Nền be nhạt / xám nhẹ cho Card hoặc Section */
+  --color-bg-dark: #2F3A1D;            /* Nền tối Olive Ink */
+
+  /* 3. Màu chữ & Biểu tượng (Typography) */
+  --color-text-main: #111827;          /* Chữ chính (đen đậm dễ đọc) */
+  --color-text-muted: #6B7280;         /* Chữ phụ (mô tả, ngày tháng) */
+  --color-text-inverse: #ffffff;       /* Chữ sáng màu trên nền tối */
+
+  /* 4. Trạng thái hệ thống (States) */
+  --color-danger: #EF4444;             /* Báo lỗi / Hết hàng */
+  --color-success: #10B981;            /* Thành công / Còn hàng */
+  --color-input: #F5F6F8; /* Nền xám nhạt cho input/search */
+}
+
+/* Đăng ký các biến trên vào Tailwind v4 Theme */
+@theme {
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-primary-soft: var(--color-primary-soft);
+ 
+  --color-main: var(--color-bg-main);
+  --color-subtle: var(--color-bg-subtle);
+  --color-dark: var(--color-bg-dark);
+  
+  --color-text-main: var(--color-text-main);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-inverse: var(--color-text-inverse);
+
+  --color-danger: var(--color-danger);
+  --color-success: var(--color-success);
+
+  --color-input: var(--color-input);
+
+  
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
