@@ -31,6 +31,7 @@ export function FlatCashbackBanner() {
               src={cashbackBannerImg}
               alt="Cashback Cards"
               fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               priority
               className="object-contain transform rotate-[-5deg] hover:rotate-[0deg] transition-transform duration-500"
             />

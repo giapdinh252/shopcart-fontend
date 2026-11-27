@@ -4,22 +4,12 @@ import Image from "next/image";
 import { Heart, Star } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
+import { IProductItem } from "@/app/models/ProductModel";
 
-export interface ProductItem {
-  id: string;
-  name: string;
-  price: number;
-  image: any;
-  colorsCount?: number;
-  rating?: number;
-  reviewsCount?: number;
-}
-
-export function ProductCard({ product }: { product: ProductItem }) {
+export function ProductCard({ product }: { product: IProductItem }) {
   const [isLiked, setIsLiked] = useState(false);
-  const productDetailUrl = `/products/${product.id}`;
-  const priceParts = product.price.toFixed(2).split(".");
-
+  const productDetailUrl = `/products/${product.slug}`;
+  const priceParts = product.basePrice;
   return (
     <div className="group flex flex-col w-full max-w-[280px] bg-white transition">
       <div className="relative aspect-square w-full rounded-2xl bg-[#F6F7F8] flex items-center justify-center p-6 overflow-hidden">
@@ -37,10 +27,12 @@ export function ProductCard({ product }: { product: ProductItem }) {
 
         <Link href={productDetailUrl} className="relative w-full h-full block">
           <Image
-            src={product.image}
+            src={product.thumbnail}
             alt={product.name}
             fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             className="object-contain group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
           />
         </Link>
       </div>
@@ -51,14 +43,12 @@ export function ProductCard({ product }: { product: ProductItem }) {
             {product.name}
           </h3>
           <div className="flex items-baseline font-bold text-gray-900">
-            <span className="text-base">${priceParts[0]}</span>
-            <span className="text-xs">.{priceParts[1]}</span>
+            <span className="text-base">${priceParts}</span>
+            <span className="text-xs">.{priceParts}</span>
           </div>
         </div>
 
-        <p className="text-xs text-gray-500 font-medium">
-          {product.colorsCount || 5} Colors Available
-        </p>
+        <p className="text-xs text-gray-500 font-medium">5 Colors Available</p>
 
         <div className="flex items-center gap-1.5">
           <div className="flex items-center text-[#18A058]">
@@ -70,7 +60,7 @@ export function ProductCard({ product }: { product: ProductItem }) {
             ))}
           </div>
           <span className="text-xs text-gray-500 font-medium">
-            ({product.reviewsCount || 121})
+            ({product.reviewCount || 121})
           </span>
         </div>
 

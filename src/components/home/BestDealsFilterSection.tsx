@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ProductCard,
-  ProductItem,
-} from "@/components/features/product/ProductCard";
+import { ProductCard } from "@/components/features/product/components/ProductCard";
 import productImage1 from "../../../image/products/p-1.jpg";
 import productImage2 from "../../../image/products/p-2.jpg";
 import productImage3 from "../../../image/products/p-3.jpg";
@@ -12,7 +9,13 @@ import productImage4 from "../../../image/products/p-4.jpg";
 import productImage5 from "../../../image/products/p-5.jpg";
 import productImage6 from "../../../image/products/p-7.jpg";
 import productImage7 from "../../../image/products/p-9.jpg";
-export interface DealProduct extends ProductItem {
+export interface DealProduct {
+  id: string;
+  name: string;
+  price: number;
+  image: any;
+  rating: number;
+  reviewsCount: number;
   category: string;
   description?: string;
 }
@@ -154,7 +157,7 @@ export function BestDealsFilterSection() {
         {/* 3. Lưới sản phẩm 4 cột x 2 hàng */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
           {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={{ id: product.id, name: product.name, slug: product.id, basePrice: product.price, thumbnail: typeof product.image === "string" ? product.image : product.image?.src ?? "", ratingAvg: product.rating, reviewCount: product.reviewsCount }} />
           ))}
         </div>
       </div>

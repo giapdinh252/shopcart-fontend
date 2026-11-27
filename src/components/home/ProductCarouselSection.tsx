@@ -6,12 +6,10 @@ import {
   useEffect,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import {
-  ProductCard,
-  ProductItem,
-} from "@/components/features/product/ProductCard";
+import { ProductCard } from "@/components/features/product/components/ProductCard";
+import { IProductItem } from "@/app/models/ProductModel";
 
-export interface CarouselProductItem extends ProductItem {
+export interface CarouselProductItem extends IProductItem {
   description?: string;
 }
 

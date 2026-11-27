@@ -1,9 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Search, User, ShoppingCart, ChevronDown, Phone } from "lucide-react";
+import { Search, ShoppingCart, ChevronDown, Phone } from "lucide-react";
+import AccountDropdown from "@/components/common/AccountDropdown";
+import { useState } from "react";
+import AuthModal from "@/components/features/auth/AuthModal";
+import { useCart } from "@/hooks/useCart";
 
 export function Header() {
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const { count } = useCart();
   return (
     <header className="w-full">
       <div className="bg-primary text-main text-xs py-2 px-4 md:px-12 flex justify-between items-center">
@@ -55,7 +61,7 @@ export function Header() {
             Deals
           </Link>
           <Link href="/whats-new" className="hover:text-primary">
-            What's New
+            What New
           </Link>
           <Link href="/delivery" className="hover:text-primary">
             Delivery
@@ -72,13 +78,7 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-6">
-          <Link
-            href="/account"
-            className="flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-[#003d29]"
-          >
-            <User className="w-5 h-5" />
-            <span className="hidden md:inline">Account</span>
-          </Link>
+          <AccountDropdown onOpenAuth={() => setIsAuthOpen(true)} />
           <Link
             href="/cart"
             className="flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-[#003d29]"
@@ -86,12 +86,13 @@ export function Header() {
             <div className="relative">
               <ShoppingCart className="w-5 h-5" />
               <span className="absolute -top-1.5 -right-2 bg-[#003d29] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-                0
+                {count > 99 ? "99+" : count}
               </span>
             </div>
             <span className="hidden md:inline">Cart</span>
           </Link>
         </div>
+        <AuthModal />
       </div>
     </header>
   );

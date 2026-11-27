@@ -1,0 +1,117 @@
+"use client";
+
+import { getColorClass } from "@/utils/colorHelper";
+import {
+  groupVariantsByAttribute,
+  isAttributeValueAvailable,
+  type VariantAttributeConfig,
+} from "@/utils/productHelper";
+import type { ProductVariantResponseDto } from "@/app/models/ProductModel";
+
+interface ProductVariantSelectorProps {
+  variants: ProductVariantResponseDto[];
+  configs: VariantAttributeConfig[];
+  selected: Record<string, string>;
+  onSelect: (key: string, value: string) => void;
+}
+
+export function ProductVariantSelector({
+  variants,
+  configs,
+  selected,
+  onSelect,
+}: ProductVariantSelectorProps) {
+  if (!variants || variants.length === 0) return null;
+  if (!configs || configs.length === 0) return null;
+
+  const grouped = groupVariantsByAttribute(variants);
+
+  return (
+    <div className="space-y-5">
+      {configs.map((cfg) => {
+        const values = grouped[cfg.key] || [];
+        if (values.length === 0) return null;
+        const activeValue = selected[cfg.key];
+
+        return (
+          <div key={cfg.key} className="space-y-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-sm font-bold text-gray-900">
+                {cfg.label}:
+              </span>
+              <span className="text-sm font-medium text-gray-600">
+                {activeValue || `Chọn ${cfg.label.toLowerCase()}`}
+              </span>
+            </div>
+
+            {cfg.type === "color" ? (
+              <div className="flex items-center gap-3 flex-wrap">
+                {values.map((value) => {
+                  const isSelected = activeValue === value;
+                  const available = isAttributeValueAvailable(
+                    variants,
+                    cfg.key,
+                    value,
+                    selected,
+                  );
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      title={value}
+                      aria-label={value}
+                      disabled={!available}
+                      onClick={() => onSelect(cfg.key, value)}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                        isSelected
+                          ? "ring-2 ring-[#003d29] ring-offset-2"
+                          : "hover:scale-105"
+                      } ${!available ? "opacity-30 cursor-not-allowed" : ""}`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-full border border-black/10 ${getColorClass(value)}`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {values.map((value) => {
+                  const isSelected = activeValue === value;
+                  const available = isAttributeValueAvailable(
+                    variants,
+                    cfg.key,
+                    value,
+                    selected,
+                  );
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={!available}
+                      onClick={() => onSelect(cfg.key, value)}
+                      className={`min-w-14 px-4 py-2 rounded-xl border text-sm font-semibold transition-all active:scale-95 ${
+                        cfg.type === "box" ? "min-w-12 px-3" : ""
+                      } ${
+                        isSelected
+                          ? "border-[#003d29] bg-[#003d29] text-white shadow-sm"
+                          : "border-gray-300 bg-white text-gray-800 hover:border-gray-900"
+                      } ${
+                        !available
+                          ? "opacity-40 cursor-not-allowed line-through hover:border-gray-300"
+                          : ""
+                      }`}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
