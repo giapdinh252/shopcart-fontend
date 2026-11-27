@@ -1,0 +1,60 @@
+import useSWR from "swr";
+import api from "@/lib/axios";
+import {
+  BestDealsInput,
+  GetProductDetailResponse,
+  GetProductsQueryParams,
+  GetProductsResponse,
+} from "@/app/models/ProductModel";
+
+const Get_Product_KEY = "/products/best-deals";
+
+export const useGetBestDealsQuery = (input: BestDealsInput) => {
+  return useSWR(
+    [Get_Product_KEY, input],
+    async ([key, input]) => {
+      const response = await api.get<GetProductsResponse>(key, {
+        params: input,
+      });
+      return response?.data;
+    },
+    { keepPreviousData: true },
+  );
+};
+const Get_Product_KEYT = "/products";
+export const useGetDetailProductQuery = (slugOrId: string) => {
+  return useSWR(
+    slugOrId ? [Get_Product_KEYT, slugOrId] : null,
+    async ([key, slugOrId]) => {
+      const response = await api.get<GetProductDetailResponse>(
+        `${key}/${slugOrId}`,
+      );
+
+      if (response && response.data) {
+        return response.data;
+      }
+      return undefined;
+    },
+    { keepPreviousData: false },
+  );
+};
+
+const GET_PRODUCTS_KEY = "/products";
+
+export const useGetProductsQuery = (input: GetProductsQueryParams | null) => {
+  return useSWR(
+    input ? [GET_PRODUCTS_KEY, input] : null,
+    async ([key, input]) => {
+      const params = Object.fromEntries(
+        Object.entries(input as Record<string, unknown>).filter(
+          ([, v]) => v !== undefined && v !== null && v !== "",
+        ),
+      );
+      const response = await api.get<GetProductsResponse>(key, {
+        params,
+      });
+      return response?.data;
+    },
+    { keepPreviousData: true },
+  );
+};
