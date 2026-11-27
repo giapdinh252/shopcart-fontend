@@ -66,3 +66,8 @@ export interface MyOrdersResponse {
   totalItems: number;
   totalPages?: number;
 }
+
+export interface OrderStatusMeta {
+  label: string;
+  tone: string;
+}

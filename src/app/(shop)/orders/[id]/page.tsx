@@ -1,9 +1,10 @@
 import { Suspense } from "react";
-import OrderDetailView from "@/components/features/orders/OrderDetailView";
+import OrderDetailView from "@/components/features/orders/views/OrderDetailView";
+import { OrderDetailSkeleton } from "@/components/features/orders/skeletons/OrderDetailSkeleton";
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="p-10 text-center">Đang tải chi tiết đơn...</div>}>
+    <Suspense fallback={<OrderDetailSkeleton />}>
       <OrderDetailView />
     </Suspense>
   );

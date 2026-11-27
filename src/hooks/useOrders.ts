@@ -11,6 +11,7 @@ import type {
   OrderResponse,
 } from "@/app/models/OrderModel";
 
+// --- Shared seam: chuẩn hóa shape backend, chỉ export hàm dùng chung ---
 function unwrapOrder(raw: unknown): OrderResponse {
   if (
     typeof raw === "object" &&
@@ -24,6 +25,79 @@ function unwrapOrder(raw: unknown): OrderResponse {
   return raw as OrderResponse;
 }
 
+function buildPaymentNote(dto: CreateOrderPayload): string | undefined {
+  // Nợ backend: CreateOrderDto chưa có paymentMethod nên gửi kèm trong note.
+  // Giữ đúng hành vi cũ: chỉ sinh "payment:..." khi note == null/undefined.
+  return (
+    dto.note ??
+    (dto.paymentMethod && dto.paymentMethod !== "cod"
+      ? `payment:${dto.paymentMethod}`
+      : dto.note)
+  );
+}
+
+function normalizeMyOrders(
+  body: unknown,
+  fallbackPage: number,
+  fallbackLimit: number,
+): MyOrdersResponse {
+  if (typeof body === "object" && body !== null && "meta" in body) {
+    const meta = (body as unknown as { meta: Omit<MyOrdersResponse, "data"> })
+      .meta;
+    const items =
+      (body as unknown as { data: OrderResponse[] }).data ?? [];
+    const totalItems = meta.totalItems ?? items.length;
+    const itemsPerPage = meta.itemsPerPage ?? fallbackLimit;
+    return {
+      data: items,
+      ...meta,
+      itemsPerPage,
+      totalItems,
+      totalPages:
+        meta.totalPages ?? Math.max(1, Math.ceil(totalItems / itemsPerPage)),
+    };
+  }
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "data" in body &&
+    Array.isArray((body as { data?: unknown }).data)
+  ) {
+    const items = (body as { data: OrderResponse[] }).data;
+    return {
+      data: items,
+      page: fallbackPage,
+      itemsPerPage: fallbackLimit,
+      totalItems: items.length,
+      totalPages: Math.max(1, Math.ceil(items.length / fallbackLimit)),
+    };
+  }
+  const fallback = body as MyOrdersResponse;
+  const totalItems = fallback.totalItems ?? fallback.data?.length ?? 0;
+  const itemsPerPage = fallback.itemsPerPage ?? fallbackLimit;
+  return {
+    ...fallback,
+    data: fallback.data ?? [],
+    page: fallback.page ?? fallbackPage,
+    itemsPerPage,
+    totalItems,
+    totalPages:
+      fallback.totalPages ?? Math.max(1, Math.ceil(totalItems / itemsPerPage)),
+  };
+}
+
+export function getOrderApiErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  if (typeof error === "object" && error !== null) {
+    const res = (error as { response?: { data?: { message?: unknown } } })
+      .response?.data?.message;
+    if (typeof res === "string" && res) return res;
+  }
+  return fallback;
+}
+
 export function useCreateOrder() {
   return useSWRMutation(
     API_ENDPOINTS.ORDERS.CREATE,
@@ -31,8 +105,7 @@ export function useCreateOrder() {
       const { paymentMethod: _omit, ...dto } = arg;
       const res = await api.post(key, {
         ...dto,
-        // Gửi kèm phương thức thanh toán trong note để sau này backend có field riêng không phải migrate data
-        note: dto.note ?? (_omit && _omit !== "cod" ? `payment:${_omit}` : dto.note),
+        note: buildPaymentNote(arg),
       });
       return unwrapOrder(res.data);
     },
@@ -48,24 +121,7 @@ export function useMyOrders(page = 1, limit = 10) {
     shouldFetch ? [API_ENDPOINTS.ORDERS.MINE, page, limit] : null,
     async ([key, pg, lm]: [string, number, number]) => {
       const res = await api.get(key, { params: { page: pg, limit: lm } });
-      const body = res.data as
-        | { data?: OrderResponse[] | MyOrdersResponse }
-        | MyOrdersResponse;
-      // Backend findAllByUser trả { data, page, itemsPerPage, totalItems } và qua interceptor thành { success, data, meta }
-      if ("meta" in (body as object)) {
-        const meta = (body as { meta: Omit<MyOrdersResponse, "data"> }).meta;
-        const items = (body as { data: OrderResponse[] }).data;
-        return { data: items, ...meta };
-      }
-      if (Array.isArray((body as { data?: unknown }).data)) {
-        return {
-          data: (body as { data: OrderResponse[] }).data,
-          page: pg,
-          itemsPerPage: lm,
-          totalItems: (body as { data: OrderResponse[] }).data.length,
-        };
-      }
-      return body as MyOrdersResponse;
+      return normalizeMyOrders(res.data, pg, lm);
     },
     { keepPreviousData: true },
   );
