@@ -9,7 +9,23 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "fakestoreapi.com",
+        hostname: "imgs.search.brave.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.example.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "mcdn.coolmate.me",
+        pathname: "/**",
+      },
+
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
         pathname: "/**",
       },
     ],
