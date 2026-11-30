@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useAddAddress, useProfile, useRemoveAddress, useUpdateProfile } from "@/hooks/useProfile";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -20,6 +20,7 @@ const emptyAddress: CreateAddressPayload = {
 export default function ProfileView() {
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const user = useAuthStore((s) => s.user);
+  const sessionId = useAuthStore((s) => s.sessionId);
   const isAuthenticated = !!useAuthStore((s) => s.accessToken && s.user);
   const openAuthModal = useAuthModalStore((s) => s.openModal);
 
@@ -28,27 +29,16 @@ export default function ProfileView() {
   const { trigger: addAddress, isMutating: adding } = useAddAddress();
   const { trigger: removeAddress } = useRemoveAddress();
 
-  const [info, setInfo] = useState({ fullName: "", phoneNumber: "", avatarUrl: "" });
+  const [infoDraft, setInfo] = useState<{ fullName: string; phoneNumber: string; avatarUrl: string } | null>(null);
+  const info = infoDraft ?? {
+    fullName: profile?.fullName ?? user?.fullName ?? "",
+    phoneNumber: profile?.phoneNumber ?? user?.phoneNumber ?? "",
+    avatarUrl: profile?.avatarUrl ?? user?.avatarUrl ?? "",
+  };
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [addr, setAddr] = useState<CreateAddressPayload>(emptyAddress);
   const [busyAddr, setBusyAddr] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (profile) {
-      setInfo({
-        fullName: profile.fullName ?? "",
-        phoneNumber: profile.phoneNumber ?? "",
-        avatarUrl: profile.avatarUrl ?? "",
-      });
-    } else if (user) {
-      setInfo({
-        fullName: user.fullName ?? "",
-        phoneNumber: user.phoneNumber ?? "",
-        avatarUrl: user.avatarUrl ?? "",
-      });
-    }
-  }, [profile, user]);
 
   if (!isHydrated) return <div className="p-10 text-center">Đang tải...</div>;
   if (!isAuthenticated) {
@@ -77,10 +67,10 @@ export default function ProfileView() {
       });
       await mutate();
       // Đồng bộ zustand để Header/Dropdown hiện tên mới ngay
-      if (updated) {
-        useAuthStore.setState((s) => ({
-          user: s.user ? { ...s.user, fullName: updated.fullName ?? s.user.fullName } : s.user,
-        }));
+      if (updated && sessionId) {
+        await useAuthStore.getState().updateUser(sessionId, {
+          fullName: updated.fullName, phoneNumber: updated.phoneNumber, avatarUrl: updated.avatarUrl,
+        });
       }
       setMsg("Cập nhật hồ sơ thành công.");
     } catch (e: unknown) {

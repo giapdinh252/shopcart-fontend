@@ -1,10 +1,12 @@
 "use client";
 
 import useSWR from "swr";
-import useSWRMutation from "swr/mutation";
+import { useSessionMutation } from "@/hooks/useSessionMutation";
 import api from "@/lib/axios";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { assertSession, privateKey, sessionConfig } from "@/lib/private-session";
+import type { PrivateKey } from "@/lib/private-session";
 import type {
   CreateOrderPayload,
   MyOrdersResponse,
@@ -99,51 +101,54 @@ export function getOrderApiErrorMessage(
 }
 
 export function useCreateOrder() {
-  return useSWRMutation(
+  return useSessionMutation(
     API_ENDPOINTS.ORDERS.CREATE,
-    async (key: string, { arg }: { arg: CreateOrderPayload }) => {
+    async (key, arg: CreateOrderPayload, expected) => {
       const { paymentMethod: _omit, ...dto } = arg;
       const res = await api.post(key, {
         ...dto,
         note: buildPaymentNote(arg),
-      });
+      }, sessionConfig(expected));
       return unwrapOrder(res.data);
     },
   );
 }
 
 export function useMyOrders(page = 1, limit = 10) {
+  const sessionId = useAuthStore((s) => s.sessionId);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const shouldFetch = isHydrated && !!accessToken;
 
   return useSWR<MyOrdersResponse>(
-    shouldFetch ? [API_ENDPOINTS.ORDERS.MINE, page, limit] : null,
-    async ([key, pg, lm]: [string, number, number]) => {
-      const res = await api.get(key, { params: { page: pg, limit: lm } });
+    shouldFetch && sessionId ? ["private", sessionId, API_ENDPOINTS.ORDERS.MINE, page, limit] : null,
+    async ([, expected, key, pg, lm]: [string, string, string, number, number]) => {
+      assertSession(expected);
+      const res = await api.get(key, { ...sessionConfig(expected), params: { page: pg, limit: lm } });
       return normalizeMyOrders(res.data, pg, lm);
     },
-    { keepPreviousData: true },
   );
 }
 
 export function useOrderDetail(id: string | null) {
+  const sessionId = useAuthStore((s) => s.sessionId);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   return useSWR<OrderResponse>(
-    id && isHydrated && accessToken ? API_ENDPOINTS.ORDERS.DETAIL(id) : null,
-    async (key: string) => {
-      const res = await api.get(key);
+    id && isHydrated && accessToken ? privateKey(sessionId, API_ENDPOINTS.ORDERS.DETAIL(id)) : null,
+    async ([, expected, key]: PrivateKey) => {
+      assertSession(expected);
+      const res = await api.get(key, sessionConfig(expected));
       return unwrapOrder(res.data);
     },
   );
 }
 
 export function useCancelOrder() {
-  return useSWRMutation(
+  return useSessionMutation(
     "cancel-order",
-    async (_: string, { arg }: { arg: string }) => {
-      const res = await api.post(API_ENDPOINTS.ORDERS.CANCEL(arg));
+    async (_key, arg: string, expected) => {
+      const res = await api.post(API_ENDPOINTS.ORDERS.CANCEL(arg), undefined, sessionConfig(expected));
       return unwrapOrder(res.data);
     },
   );

@@ -1,67 +1,91 @@
 import type { AuthUser } from "@/app/models/AuthModel";
+import { createSessionId } from "@/lib/session-id";
 
-export const AUTH_STORAGE_KEYS = {
-  TOKEN: "my-ecommerce:access-token",
-  REFRESH: "my-ecommerce:refresh-token",
-  USER: "my-ecommerce:auth-user",
-} as const;
+export const SESSION_STORAGE_KEY = "my-ecommerce:session";
+const LEGACY_KEYS = [
+  "my-ecommerce:access-token", "my-ecommerce:refresh-token",
+  "my-ecommerce:auth-user", "my-ecommerce:auth-store",
+] as const;
 
-function isBrowser(): boolean {
-  return typeof window !== "undefined" && typeof localStorage !== "undefined";
+export interface AuthSession {
+  version: 1;
+  id: string;
+  accessToken: string;
+  refreshToken: string | null;
+  user: AuthUser;
 }
 
-export function getAccessToken(): string | null {
-  if (!isBrowser()) return null;
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function isAuthUser(value: unknown): value is AuthUser {
+  return record(value) && ["id", "email", "fullName", "role"].every(
+    (key) => typeof value[key] === "string" && (key === "fullName" || value[key] !== ""),
+  ) && ["avatarUrl", "phoneNumber"].every(
+    (key) => value[key] === undefined || value[key] === null || typeof value[key] === "string",
+  );
+}
+
+function credentials(value: unknown): value is Omit<AuthSession, "version" | "id"> {
+  return record(value) && typeof value.accessToken === "string" && value.accessToken.length > 0
+    && (value.refreshToken === null || (typeof value.refreshToken === "string" && value.refreshToken.length > 0))
+    && isAuthUser(value.user);
+}
+
+export function readSession(): { session: AuthSession | null; available: boolean } {
+  if (typeof window === "undefined") return { session: null, available: false };
+  let raw: string | null;
   try {
-    return localStorage.getItem(AUTH_STORAGE_KEYS.TOKEN);
+    raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
   } catch {
-    return null;
+    return { session: null, available: false };
+  }
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    const session = record(parsed) && parsed.version === 1 && typeof parsed.id === "string"
+      && parsed.id.length > 0 && credentials(parsed) ? parsed as unknown as AuthSession : null;
+    return { session, available: true };
+  } catch {
+    return { session: null, available: true };
   }
 }
 
-export function getRefreshToken(): string | null {
-  if (!isBrowser()) return null;
+export function writeSession(session: AuthSession | null): boolean {
+  if (typeof window === "undefined") return false;
   try {
-    return localStorage.getItem(AUTH_STORAGE_KEYS.REFRESH);
+    if (session) window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    else window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 
-export function getAuthUser(): AuthUser | null {
-  if (!isBrowser()) return null;
+// Only used at bootstrap, before requests. Conflicting legacy copies cannot be trusted.
+export function migrateLegacySession(): void {
+  if (typeof window === "undefined") return;
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
-    if (!raw) return null;
-    return JSON.parse(raw) as AuthUser;
+    if (!window.localStorage.getItem(SESSION_STORAGE_KEY)) {
+      const persisted: unknown = JSON.parse(window.localStorage.getItem(LEGACY_KEYS[3]) ?? "null");
+      const state = record(persisted) && record(persisted.state) ? persisted.state : null;
+      const token = window.localStorage.getItem(LEGACY_KEYS[0]);
+      const user: unknown = JSON.parse(window.localStorage.getItem(LEGACY_KEYS[2]) ?? "null");
+      const split = token ? { accessToken: token, refreshToken: window.localStorage.getItem(LEGACY_KEYS[1]), user } : null;
+      const old = state ? { ...state, refreshToken: state.refreshToken ?? null } : null;
+      const validOld = credentials(old);
+      const validSplit = credentials(split);
+      const agree = !old || !split || (validOld && validSplit
+        && old.accessToken === split.accessToken && old.refreshToken === split.refreshToken
+        && old.user.id === split.user.id);
+      const chosen = agree ? (validSplit ? split : validOld ? old : null) : null;
+      if (chosen) writeSession({ ...chosen, version: 1, id: createSessionId() });
+    }
+    for (const key of LEGACY_KEYS) window.localStorage.removeItem(key);
   } catch {
-    return null;
-  }
-}
-
-export function setAuthStorage(
-  token: string,
-  user: AuthUser,
-  refreshToken?: string,
-): void {
-  if (!isBrowser()) return;
-  try {
-    localStorage.setItem(AUTH_STORAGE_KEYS.TOKEN, token);
-    localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(user));
-    if (refreshToken)
-      localStorage.setItem(AUTH_STORAGE_KEYS.REFRESH, refreshToken);
-  } catch {
-    // Bỏ qua lỗi quota / private mode — UI vẫn giữ state in-memory via zustand.
-  }
-}
-
-export function clearAuthStorage(): void {
-  if (!isBrowser()) return;
-  try {
-    localStorage.removeItem(AUTH_STORAGE_KEYS.TOKEN);
-    localStorage.removeItem(AUTH_STORAGE_KEYS.REFRESH);
-    localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
-  } catch {
-    // no-op
+    // Malformed/unavailable storage never restores partial credentials.
+    for (const key of LEGACY_KEYS) {
+      try { window.localStorage.removeItem(key); } catch { /* storage denied */ }
+    }
   }
 }

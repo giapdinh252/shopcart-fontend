@@ -1,10 +1,11 @@
 "use client";
 
 import useSWR from "swr";
-import useSWRMutation from "swr/mutation";
+import { useSessionMutation } from "@/hooks/useSessionMutation";
 import api from "@/lib/axios";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { assertSession, sessionConfig } from "@/lib/private-session";
 import type {
   AvailableCoupon,
   ValidateCouponPayload,
@@ -24,27 +25,30 @@ function unwrap<T>(raw: unknown): T {
 }
 
 export function useValidateCoupon() {
-  return useSWRMutation(
+  return useSessionMutation(
     API_ENDPOINTS.COUPONS.VALIDATE,
-    async (key: string, { arg }: { arg: ValidateCouponPayload }) => {
+    async (key, arg: ValidateCouponPayload, expected) => {
       const res = await api.post(key, {
         code: arg.code.toUpperCase().trim(),
         orderTotal: arg.orderTotal,
-      });
+      }, sessionConfig(expected));
       return unwrap<ValidateCouponResponse>(res.data);
     },
   );
 }
 
 export function useAvailableCoupons(orderTotal?: number) {
+  const sessionId = useAuthStore((s) => s.sessionId);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const shouldFetch = isHydrated && !!accessToken;
 
   return useSWR<AvailableCoupon[]>(
-    shouldFetch ? [API_ENDPOINTS.COUPONS.AVAILABLE, orderTotal ?? 0] : null,
-    async ([key, total]) => {
+    shouldFetch && sessionId ? ["private", sessionId, API_ENDPOINTS.COUPONS.AVAILABLE, orderTotal ?? 0] : null,
+    async ([, expected, key, total]: [string, string, string, number]) => {
+      assertSession(expected);
       const res = await api.get(key, {
+        ...sessionConfig(expected),
         params: total ? { orderTotal: total } : undefined,
       });
       const data = unwrap<AvailableCoupon[] | { data: AvailableCoupon[] }>(

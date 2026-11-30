@@ -1,10 +1,12 @@
 "use client";
 
 import useSWR from "swr";
-import useSWRMutation from "swr/mutation";
+import { useSessionMutation } from "@/hooks/useSessionMutation";
 import api from "@/lib/axios";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { assertSession, privateKey, sessionConfig } from "@/lib/private-session";
+import type { PrivateKey } from "@/lib/private-session";
 import type {
   CreateAddressPayload,
   UpdateProfilePayload,
@@ -25,15 +27,17 @@ function unwrap<T>(raw: unknown): T {
 }
 
 export function useProfile() {
+  const sessionId = useAuthStore((s) => s.sessionId);
   const userId = useAuthStore((s) => s.user?.id);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const shouldFetch = isHydrated && !!accessToken && !!userId;
 
   const swr = useSWR<UserProfile>(
-    shouldFetch ? API_ENDPOINTS.USERS.PROFILE(userId as string) : null,
-    async (key: string) => {
-      const res = await api.get(key);
+    shouldFetch ? privateKey(sessionId, API_ENDPOINTS.USERS.PROFILE(userId as string)) : null,
+    async ([, expected, key]: PrivateKey) => {
+      assertSession(expected);
+      const res = await api.get(key, sessionConfig(expected));
       return unwrap<UserProfile>(res.data);
     },
   );
@@ -43,10 +47,10 @@ export function useProfile() {
 
 export function useUpdateProfile() {
   const userId = useAuthStore((s) => s.user?.id);
-  return useSWRMutation(
-    userId ? API_ENDPOINTS.USERS.PROFILE(userId) : "/users/profile",
-    async (key: string, { arg }: { arg: UpdateProfilePayload }) => {
-      const res = await api.patch(key, arg);
+  return useSessionMutation(
+    userId ? API_ENDPOINTS.USERS.PROFILE(userId) : null,
+    async (key, arg: UpdateProfilePayload, expected) => {
+      const res = await api.patch(key, arg, sessionConfig(expected));
       return unwrap<UserProfile>(res.data);
     },
   );
@@ -54,10 +58,10 @@ export function useUpdateProfile() {
 
 export function useAddAddress() {
   const userId = useAuthStore((s) => s.user?.id);
-  return useSWRMutation(
-    userId ? API_ENDPOINTS.USERS.ADD_ADDRESS(userId) : "/users/addresses",
-    async (key: string, { arg }: { arg: CreateAddressPayload }) => {
-      const res = await api.post(key, arg);
+  return useSessionMutation(
+    userId ? API_ENDPOINTS.USERS.ADD_ADDRESS(userId) : null,
+    async (key, arg: CreateAddressPayload, expected) => {
+      const res = await api.post(key, arg, sessionConfig(expected));
       return unwrap<UserAddress>(res.data);
     },
   );
@@ -65,14 +69,13 @@ export function useAddAddress() {
 
 export function useRemoveAddress() {
   const userId = useAuthStore((s) => s.user?.id);
-  return useSWRMutation(
+  return useSessionMutation(
     "remove-address",
     async (
-      _: string,
-      { arg }: { arg: { addressId: string } },
+      _key, arg: { addressId: string }, expected,
     ) => {
       if (!userId) throw new Error("Chưa đăng nhập");
-      await api.delete(API_ENDPOINTS.USERS.REMOVE_ADDRESS(userId, arg.addressId));
+      await api.delete(API_ENDPOINTS.USERS.REMOVE_ADDRESS(userId, arg.addressId), sessionConfig(expected));
       return arg.addressId;
     },
   );

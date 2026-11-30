@@ -1,4 +1,3 @@
-import { useSWRConfig } from "swr";
 import api from "@/lib/axios";
 
 import useSWRMutation from "swr/mutation";
@@ -11,6 +10,8 @@ import type {
 } from "@/app/models/AuthModel";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import { useAuthStore } from "@/stores/useAuthStore";
+import type { LoginAttempt } from "@/stores/useAuthStore";
+import { logoutSession } from "@/lib/refresh-session";
 
 
 function unwrap<T>(raw: unknown): T {
@@ -26,7 +27,7 @@ function unwrap<T>(raw: unknown): T {
   return raw as T;
 }
 
-function persistAuthIfPresent(payload: unknown): void {
+async function persistAuthIfPresent(payload: unknown, expected?: LoginAttempt): Promise<void> {
   const data = payload as Partial<AuthResponse> & { refreshToken?: string };
   if (
     typeof data?.accessToken === "string" &&
@@ -34,33 +35,13 @@ function persistAuthIfPresent(payload: unknown): void {
     data?.user &&
     typeof data.user === "object"
   ) {
-    useAuthStore
+    await useAuthStore
       .getState()
-      .setAuth(data.accessToken, data.user, data.refreshToken);
+      .setAuth(data.accessToken, data.user, data.refreshToken, expected);
   }
 }
 
-const GET_AUTH_KEY = "/auth";
 export const useAuthMutations = () => {
-  const { mutate } = useSWRConfig();
-  const revalidateAuthCache = () => {
-    mutate(
-      (key) => {
-        if (typeof key === "string" && key.startsWith(GET_AUTH_KEY))
-          return true;
-        if (
-          Array.isArray(key) &&
-          typeof key[0] === "string" &&
-          key[0].startsWith(GET_AUTH_KEY)
-        )
-          return true;
-        return false;
-      },
-      undefined,
-      { revalidate: true },
-    );
-  };
-
   const registerMutation = useSWRMutation(
     API_ENDPOINTS.AUTH.REGISTER,
     async (key: string, { arg }: { arg: RegisterPayload }) => {
@@ -68,24 +49,19 @@ export const useAuthMutations = () => {
       // Backend register chỉ trả {message, userId}, chưa có token -> không setAuth ở đây.
       // Giữ unwrap để tương thích khi backend nâng cấp trả token (auto-login).
       const data = unwrap<RegisterResponse>(res.data);
-      persistAuthIfPresent(data);
+      await persistAuthIfPresent(data);
       return data;
     },
-    { onSuccess: revalidateAuthCache },
   );
 
   const loginMutation = useSWRMutation(
     API_ENDPOINTS.AUTH.LOGIN,
     async (key: string, { arg }: { arg: LoginPayload }) => {
+      const attempt = useAuthStore.getState().beginLogin();
       const res = await api.post(key, arg);
       const data = unwrap<AuthResponse>(res.data);
+      await persistAuthIfPresent(data, attempt);
       return data;
-    },
-    {
-      onSuccess: (data) => {
-        persistAuthIfPresent(data);
-        revalidateAuthCache();
-      },
     },
   );
 
@@ -104,19 +80,7 @@ export const useAuthMutations = () => {
     },
   );
 
-  const logout = () => {
-    const refresh =
-      typeof window !== "undefined"
-        ? localStorage.getItem("my-ecommerce:refresh-token")
-        : null;
-    if (refresh) {
-      api
-        .post(API_ENDPOINTS.AUTH.LOGOUT, { refreshToken: refresh })
-        .catch(() => {});
-    }
-    useAuthStore.getState().clearAuth();
-    revalidateAuthCache();
-  };
+  const logout = () => { void logoutSession(); };
 
   return {
     register: registerMutation,
