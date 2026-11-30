@@ -40,7 +40,7 @@ export const normalizeAttributeKey = (rawKey: string): string => {
 };
 
 export const normalizeAttributes = (
-  attrs: Record<string, any> = {},
+  attrs: Record<string, unknown> = {},
 ): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const [rawKey, value] of Object.entries(attrs)) {
@@ -181,11 +181,10 @@ export const getVariantImage = (
   fallback?: string,
 ): string => {
   if (!variant) return fallback || "";
-  const anyVariant = variant as any;
   return (
-    anyVariant.image ||
-    anyVariant.thumbnail ||
-    anyVariant.images?.[0] ||
+    variant.image ||
+    variant.thumbnail ||
+    variant.images?.[0] ||
     fallback ||
     ""
   );
@@ -206,7 +205,7 @@ export const buildGalleryImages = (
 
 // Giữ backward-compat cho các chỗ cũ dùng productOptions (ProductCard, OrderForm cũ)
 export const parseProductVariants = (
-  variants: any[],
+  variants: ProductVariantResponseDto[],
   productThumbnail?: string,
 ) => {
   if (!variants || variants.length === 0) return [];

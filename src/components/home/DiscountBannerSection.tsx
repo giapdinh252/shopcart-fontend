@@ -1,11 +1,12 @@
 import Image from "next/image";
+import type { ImageProps } from "next/image";
 import Link from "next/link";
 import serviceImg1 from "../../../image/service/blog-1.jpg";
 interface DiscountBanner {
   id: string;
   saveAmount: number;
   description: string;
-  image: any;
+  image: ImageProps["src"];
   bgColor: string;
   textColor: string;
   link: string;

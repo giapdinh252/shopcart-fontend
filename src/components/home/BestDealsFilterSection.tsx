@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { StaticImageData } from "next/image";
 import { ProductCard } from "@/components/features/product/components/ProductCard";
 import productImage1 from "../../../image/products/p-1.jpg";
 import productImage2 from "../../../image/products/p-2.jpg";
@@ -13,7 +14,7 @@ export interface DealProduct {
   id: string;
   name: string;
   price: number;
-  image: any;
+  image: string | StaticImageData;
   rating: number;
   reviewsCount: number;
   category: string;

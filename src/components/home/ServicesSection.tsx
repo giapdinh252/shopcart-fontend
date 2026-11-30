@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ImageProps } from "next/image";
 import Link from "next/link";
 import serviceImg1 from "../../../image/service/blog-1.jpg";
 import serviceImg2 from "../../../image/service/blog-2.jpg";
@@ -7,7 +8,7 @@ interface ServiceItem {
   id: string;
   title: string;
   description: string;
-  image: any;
+  image: ImageProps["src"];
   link: string;
 }
 

@@ -30,7 +30,7 @@ export interface IProductItem {
 }
 // 1. Interface cho thuộc tính động của sản phẩm (attributes)
 export interface ProductAttributes {
-  [key: string]: any; // Hoặc định nghĩa cụ thể nếu biết trước key như "chất liệu": string
+  [key: string]: unknown;
 }
 
 // 2. Interface cho Danh mục (Category)
@@ -54,7 +54,7 @@ export interface VariantAttributes {
   size?: string;
   ram?: string;
   storage?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // 5. Interface cho Phiên bản sản phẩm (Variant)

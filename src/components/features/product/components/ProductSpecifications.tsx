@@ -2,7 +2,7 @@ import { getAttributeLabel } from "@/utils/productHelper";
 
 interface ProductSpecificationsProps {
   title?: string;
-  attributes?: Record<string, any>;
+  attributes?: Record<string, unknown>;
   categoryName?: string;
   specs?: string[];
 }
