@@ -34,3 +34,39 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Session frontend — F2-04
+
+- Giữ bearer token và contract backend hiện tại. `NEXT_PUBLIC_API_URL` là URL gốc API; client thêm `/api/v1`. Không đưa token/credential vào cấu hình public hoặc log.
+- Một bản ghi `my-ecommerce:session` lưu user, access/refresh token và UUID phiên; Zustand giữ trạng thái dùng trong tab. Login, refresh, logout và cập nhật profile dùng chung các action thay vì ghi storage riêng lẻ.
+- UUID dùng `crypto.randomUUID` khi có; fallback UUID v4 từ `crypto.getRandomValues` cho môi trường thiếu API này, không dùng `Math.random`. Login/migrate legacy không phụ thuộc vào sự hiện diện của Web Locks hoặc `randomUUID`.
+- Lần đầu mở ứng dụng, chuyển dữ liệu legacy (`auth-store` và ba key token/user cũ) nếu nhất quán; bản ghi thiếu/mâu thuẫn cần đăng nhập lại. Refresh giữ UUID phiên; đăng nhập lại tạo UUID mới, kể cả cùng tài khoản.
+- Nhiều request 401 trong cùng tab dùng một Promise refresh. Các tab cùng origin dùng **Web Locks** để tuần tự hóa refresh và thay đổi storage; sau khi lấy khóa phải đọc lại token đã được tab khác rotate. `storage` events đồng bộ login/logout/token/profile giữa các tab.
+- Web Locks cần trình duyệt hỗ trợ và secure context (HTTPS hoặc localhost). Không hỗ trợ/bị trình duyệt từ chối: khi access token hết hiệu lực cần đăng nhập lại, không tự refresh thiếu khóa. Nếu storage không dùng được, phiên hiện tại hoạt động trong RAM và cũng yêu cầu đăng nhập lại khi hết access token.
+- Login/register/OTP/refresh/logout không tự kích hoạt refresh khi trả 401. Mỗi request được retry tối đa một lần; request 401 đến muộn dùng token đã rotate, không gọi refresh lần nữa. Login sai giữ người dùng tại form với lỗi; interceptor không tự chuyển trang.
+- Refresh 401 xóa đúng phiên bị từ chối; lỗi mạng/timeout/5xx giữ phiên để thử lại. Khi logout, UI xóa phiên ngay, sau đó lấy khóa và thu hồi refresh token mới nhất của chính phiên đó. Nếu server không liên lạc được, logout cục bộ vẫn hoàn tất; thu hồi server chưa được xác nhận.
+- Nếu backend đã rotate nhưng storage ghi lỗi, tab giữ token mới trong RAM và bỏ record cũ theo ownership khi có thể; không dùng lại refresh token đã tiêu thụ. Logout đang chờ vẫn lấy được token vừa rotate để thu hồi. Phiên RAM cần đăng nhập lại khi access token mới hết hạn.
+- Phản hồi hoặc mutation của phiên cũ không được sử dụng trong phiên mới. Key SWR riêng tư chứa UUID, không chứa token. `SessionProvider` đổi cache và remount cây client khi đổi phiên để reset cả form profile/checkout, địa chỉ, coupon và mutation state. Điều này cũng làm cache public trong boundary tải lại khi thay đổi phiên.
+- Logout không thu hồi ngay Access Token đã cấp; quyền và ownership vẫn được backend kiểm tra.
+
+### Kiểm tra tự động
+
+```bash
+npm run test
+npm run lint
+npm run build
+```
+
+Vitest 4, jsdom và Testing Library là devDependencies. Phiên bản Vitest 4 được chọn để tương thích `@types/node` 20 hiện có; không nâng runtime dependency để cài test runner.
+
+Tests dùng Axios adapter giả lập HTTP, storage jsdom và Web Locks tuần tự hóa trong test; không đọc `.env`, gọi backend/Redis, gửi mail hoặc dùng tài khoản thật. Hai tab được mô phỏng bằng hai module graph có Zustand/Promise riêng, cùng chia sẻ storage và khóa. Các test UI mount LoginForm, SWR hooks và SessionProvider thật. Đây không phải browser E2E hay kiểm chứng triển khai HTTPS thực tế.
+
+### Checklist nghiệm thu trên trình duyệt
+
+Với hai tài khoản **kiểm thử** có dữ liệu khác nhau:
+
+1. Login, tải lại trang: user và token rotation còn nhất quán; nhập sai mật khẩu chỉ hiện lỗi form.
+2. Mở hai tab cùng origin. Cho access token hết hạn rồi đồng thời tải cart/orders/profile: chỉ một refresh tiêu thụ token cũ, cả hai tab tiếp tục sử dụng được.
+3. Logout hoặc đăng nhập tài khoản B ở một tab: tab còn lại cập nhật, không còn dữ liệu/form/coupon của A. Kiểm tra cả trường hợp request cũ đang chậm.
+4. Mất mạng hoặc backend trả 5xx khi refresh: không tự logout; sau khôi phục có thể thử lại. Refresh 401 yêu cầu đăng nhập lại.
+5. Trình duyệt không có Web Locks hoặc chặn storage: login vẫn dùng được, nhưng hết access token thì cần login lại.
