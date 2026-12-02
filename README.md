@@ -10,6 +10,17 @@ Xem [LOCAL_DEVELOPMENT.md](../docs/LOCAL_DEVELOPMENT.md) tại gốc workspace �
 - Build Windows giữ `npm run build` mặc định; Docker dùng `npm run build -- --webpack` vì lỗi resolver Google Fonts của Turbopack trên Linux với Next 16.4 hiện tại.
 - Swagger backend vẫn hoạt động trong Compose local (`APP_ENV=development`), tắt hoàn toàn khi backend production.
 
+## Khôi phục mật khẩu và Google — F2-07
+
+Hướng dẫn cấu hình/nghiệm thu: [AUTH_RECOVERY_AND_GOOGLE.md](../docs/AUTH_RECOVERY_AND_GOOGLE.md) ở gốc workspace.
+
+- Quên mật khẩu dùng modal 3 bước email → OTP → mật khẩu mới, không đổi URL hoặc gửi liên kết email. OTP 6 số có hạn 5 phút/tối đa 5 lần sai; gửi lại sau 60 giây/tối đa 5 lần mỗi giờ. Hai route reset cũ chuyển về login; Google dùng `/auth/google/callback` như trước.
+- Reset thành công hỏi có thu hồi phiên khác không; không tự đăng nhập. Giữ phiên hiện tại chỉ khi thuộc đúng tài khoản reset. Quyết định có hạn 5 phút.
+- Google trùng email tài khoản mật khẩu yêu cầu nhập đúng mật khẩu trước liên kết. Google-only tiếp tục dùng Google.
+- Quyền reset chỉ cấp sau OTP đúng, giữ trong RAM và xóa khi đóng modal; không đọc token reset từ URL. Mã Google vẫn dùng fragment tạm thời; access/refresh không đưa vào URL. Session mới vẫn qua store/lock/cache boundary hiện có.
+- Backend cần credential mail để gửi OTP; `AUTH_FRONTEND_URL` và cấu hình Google phục vụ OAuth. Không thêm client secret vào `NEXT_PUBLIC_*`.
+- Phiên backend mới có `sid`; các token cũ cần đăng nhập lại một lần. Logout một phiên nay thu hồi access token của phiên đó ở backend.
+
 ## Getting Started
 
 First, run the development server:
@@ -57,7 +68,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - Refresh 401 xóa đúng phiên bị từ chối; lỗi mạng/timeout/5xx giữ phiên để thử lại. Khi logout, UI xóa phiên ngay, sau đó lấy khóa và thu hồi refresh token mới nhất của chính phiên đó. Nếu server không liên lạc được, logout cục bộ vẫn hoàn tất; thu hồi server chưa được xác nhận.
 - Nếu backend đã rotate nhưng storage ghi lỗi, tab giữ token mới trong RAM và bỏ record cũ theo ownership khi có thể; không dùng lại refresh token đã tiêu thụ. Logout đang chờ vẫn lấy được token vừa rotate để thu hồi. Phiên RAM cần đăng nhập lại khi access token mới hết hạn.
 - Phản hồi hoặc mutation của phiên cũ không được sử dụng trong phiên mới. Key SWR riêng tư chứa UUID, không chứa token. `SessionProvider` đổi cache và remount cây client khi đổi phiên để reset cả form profile/checkout, địa chỉ, coupon và mutation state. Điều này cũng làm cache public trong boundary tải lại khi thay đổi phiên.
-- Logout không thu hồi ngay Access Token đã cấp; quyền và ownership vẫn được backend kiểm tra.
+- Từ F2-07, logout thu hồi cả Access Token của sid đó ở backend; quyền và ownership vẫn được kiểm tra như trước.
 
 ### Kiểm tra tự động
 
