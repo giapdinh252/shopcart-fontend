@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 interface OtpInputProps {
+  label?: string;
   length?: number;
   value: string;
   onChange: (value: string) => void;
@@ -12,6 +13,7 @@ interface OtpInputProps {
 }
 
 export default function OtpInput({
+  label = "Mã OTP",
   length = 6,
   value,
   onChange,
@@ -74,7 +76,10 @@ export default function OtpInput({
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    const text = e.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, length);
     if (text) {
       onChange(text);
       focusAt(Math.min(text.length, length - 1));
@@ -82,7 +87,12 @@ export default function OtpInput({
   };
 
   return (
-    <div className="flex gap-2 justify-between" onPaste={handlePaste}>
+    <div
+      role="group"
+      aria-label={label}
+      className="flex gap-2 justify-between"
+      onPaste={handlePaste}
+    >
       {digits.map((digit, i) => (
         <input
           key={i}
@@ -90,6 +100,8 @@ export default function OtpInput({
             inputsRef.current[i] = el;
           }}
           type="text"
+          aria-label={`${label} chữ số ${i + 1}`}
+          aria-invalid={hasError || undefined}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
@@ -98,7 +110,7 @@ export default function OtpInput({
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          className={`w-11 h-12 text-center text-lg font-bold border rounded-xl focus:outline-none focus:ring-2 transition disabled:opacity-50 disabled:bg-gray-50 ${
+          className={`min-w-0 flex-1 w-full max-w-11 h-12 text-center text-lg font-bold border rounded-xl focus:outline-none focus:ring-2 transition disabled:opacity-50 disabled:bg-gray-50 ${
             hasError
               ? "border-red-400 focus:ring-red-500"
               : "border-gray-300 focus:ring-black"

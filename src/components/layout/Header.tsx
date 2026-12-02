@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Search, ShoppingCart, ChevronDown, Phone } from "lucide-react";
 import AccountDropdown from "@/components/common/AccountDropdown";
 import { useState } from "react";
-import AuthModal from "@/components/features/auth/AuthModal";
 import { useCart } from "@/hooks/useCart";
 
 export function Header() {
@@ -92,7 +91,6 @@ export function Header() {
             <span className="hidden md:inline">Cart</span>
           </Link>
         </div>
-        <AuthModal />
       </div>
     </header>
   );
