@@ -13,7 +13,9 @@ const STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
 };
 
 export function getOrderStatusMeta(status: OrderStatus): OrderStatusMeta {
-  return STATUS_META[status] ?? { label: status, tone: "bg-gray-100 text-gray-800" };
+  return (
+    STATUS_META[status] ?? { label: status, tone: "bg-gray-100 text-gray-800" }
+  );
 }
 
 export function canCancelOrder(status: OrderStatus | undefined): boolean {
@@ -29,7 +31,10 @@ export function calcLineTotal(
 
 type FlexibleAddress = ShippingAddressVN & Record<string, unknown>;
 
-function readStringField(addr: FlexibleAddress | undefined, key: string): string {
+function readStringField(
+  addr: FlexibleAddress | undefined,
+  key: string,
+): string {
   if (!addr) return "";
   const v: unknown = addr[key as keyof FlexibleAddress];
   return typeof v === "string" ? v : "";

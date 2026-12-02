@@ -24,7 +24,7 @@ export const normalizeAttributeKey = (rawKey: string): string => {
   const k = rawKey.trim().toLowerCase();
   const aliases: Record<string, string> = {
     mau: "color",
-    "màu": "color",
+    màu: "color",
     colour: "color",
     kichthuoc: "size",
     "kích thước": "size",
@@ -68,7 +68,16 @@ const CATEGORY_ATTRIBUTE_OVERRIDES: Array<{
     ],
   },
   {
-    match: ["quan-ao", "thoi-trang", "fashion", "clothes", "clothing", "ao-", "giay", "shoe"],
+    match: [
+      "quan-ao",
+      "thoi-trang",
+      "fashion",
+      "clothes",
+      "clothing",
+      "ao-",
+      "giay",
+      "shoe",
+    ],
     attributes: [
       { key: "color", label: "Màu sắc", type: "color" },
       { key: "size", label: "Kích thước", type: "box" },
@@ -172,7 +181,9 @@ export const isAttributeValueAvailable = (
     // Chỉ xét các key đã chọn (kể cả key đang thử)
     return Object.entries(trial)
       .filter(([, val]) => val)
-      .every(([k, val]) => normalized[k] === undefined || normalized[k] === val);
+      .every(
+        ([k, val]) => normalized[k] === undefined || normalized[k] === val,
+      );
   });
 };
 
@@ -182,11 +193,7 @@ export const getVariantImage = (
 ): string => {
   if (!variant) return fallback || "";
   return (
-    variant.image ||
-    variant.thumbnail ||
-    variant.images?.[0] ||
-    fallback ||
-    ""
+    variant.image || variant.thumbnail || variant.images?.[0] || fallback || ""
   );
 };
 
@@ -243,4 +250,6 @@ export const parseProductVariants = (
   });
 };
 
-export type ParsedProductOption = ReturnType<typeof parseProductVariants>[number];
+export type ParsedProductOption = ReturnType<
+  typeof parseProductVariants
+>[number];
