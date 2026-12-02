@@ -4,6 +4,9 @@ import { useAuthMutations } from "@/hooks/useAuth";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FcGoogle } from "react-icons/fc";
+import { beginGoogleSignIn } from "@/lib/google-auth";
+import { useAuthModalStore } from "@/stores/useAuthModalStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (typeof error === "object" && error !== null) {
@@ -30,18 +33,35 @@ export default function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [googleLoading, setGoogleLoading] = useState(false);
   const { login } = useAuthMutations();
   const router = useRouter();
+  const openModal = useAuthModalStore((state) => state.openModal);
   const isLoading = login.isMutating;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    const submittedView = useAuthModalStore.getState();
+    let obsolete = false;
+    const unsubscribe = useAuthModalStore.subscribe((state) => {
+      if (
+        !obsolete &&
+        (state.isOpen !== submittedView.isOpen ||
+          state.view !== submittedView.view)
+      ) {
+        obsolete = true;
+        // Supersede the old login before it can replace session/cache state.
+        useAuthStore.getState().beginLogin();
+      }
+    });
 
     try {
       // useAuthMutations.onSuccess đã tự setAuth(token, user) vào
       // localStorage (qua auth-storage) + zustand.
       await login.trigger({ email: email.trim().toLowerCase(), password });
+      unsubscribe();
+      if (obsolete) return;
       if (onSuccess) {
         onSuccess();
       } else {
@@ -49,14 +69,26 @@ export default function LoginForm({
         router.refresh();
       }
     } catch (err) {
-      setError(
-        getErrorMessage(err, "Email hoặc mật khẩu không chính xác."),
-      );
+      if (!obsolete)
+        setError(getErrorMessage(err, "Email hoặc mật khẩu không chính xác."));
+    } finally {
+      unsubscribe();
     }
   };
 
-  const handleGoogleLogin = () => {
-    console.log("Google login clicked");
+  const handleGoogleLogin = async () => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      await beginGoogleSignIn();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Không thể mở đăng nhập Google.",
+      );
+      setGoogleLoading(false);
+    }
   };
 
   return (
@@ -69,6 +101,7 @@ export default function LoginForm({
       <button
         type="button"
         onClick={handleGoogleLogin}
+        disabled={googleLoading || isLoading}
         className="w-full flex items-center justify-center gap-3 py-2.5 border border-gray-300 rounded-xl font-medium hover:bg-gray-50 transition mb-4 cursor-pointer"
       >
         <FcGoogle size={22} />
@@ -103,12 +136,14 @@ export default function LoginForm({
             <label className="text-xs font-semibold uppercase text-gray-600">
               Mật khẩu
             </label>
-            <a
-              href="/forgot-password"
+            <button
+              type="button"
+              onClick={() => openModal("forgot-password")}
+              disabled={isLoading || googleLoading}
               className="text-xs text-gray-500 hover:underline"
             >
               Quên mật khẩu?
-            </a>
+            </button>
           </div>
           <input
             type="password"

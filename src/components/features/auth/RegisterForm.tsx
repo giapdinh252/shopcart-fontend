@@ -5,6 +5,7 @@ import { FcGoogle } from "react-icons/fc";
 import { useAuthMutations } from "@/hooks/useAuth";
 import { useCountdown } from "@/hooks/useCountdown";
 import OtpInput from "./OtpInput";
+import { beginGoogleSignIn } from "@/lib/google-auth";
 
 interface RegisterFormProps {
   onSuccess?: () => void;
@@ -30,7 +31,8 @@ function getErrorMessage(error: unknown, fallback: string) {
     const msg = err.response?.data?.message;
     if (Array.isArray(msg)) return msg.join(", ");
     if (typeof msg === "string" && msg) return msg;
-    if (err.message && !err.message.startsWith("SWRMutation")) return err.message;
+    if (err.message && !err.message.startsWith("SWRMutation"))
+      return err.message;
   }
   return fallback;
 }
@@ -51,16 +53,25 @@ export default function RegisterForm({
   const [info, setInfo] = useState("");
   const [verifyAttempts, setVerifyAttempts] = useState(0);
 
-  const { secondsLeft, isCounting, start, reset } = useCountdown(RESEND_SECONDS);
+  const { secondsLeft, isCounting, start, reset } =
+    useCountdown(RESEND_SECONDS);
   const { sendOTP, verifyOTPCode, register } = useAuthMutations();
 
   const sending = sendOTP.isMutating;
   const verifying = verifyOTPCode.isMutating;
   const registering = register.isMutating;
 
-  const handleGoogleLogin = () => {
-    // TODO: Implement Google OAuth flow
-    console.log("Google register clicked");
+  const handleGoogleLogin = async () => {
+    setError("");
+    try {
+      await beginGoogleSignIn();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Không thể mở đăng nhập Google.",
+      );
+    }
   };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
@@ -83,7 +94,9 @@ export default function RegisterForm({
       start(RESEND_SECONDS);
       setInfo(`Đã gửi mã xác thực tới ${normalizedEmail}.`);
     } catch (err) {
-      setError(getErrorMessage(err, "Không gửi được mã xác thực. Vui lòng thử lại."));
+      setError(
+        getErrorMessage(err, "Không gửi được mã xác thực. Vui lòng thử lại."),
+      );
     }
   };
 
@@ -97,7 +110,9 @@ export default function RegisterForm({
       start(RESEND_SECONDS);
       setInfo("Đã gửi lại mã xác thực.");
     } catch (err) {
-      setError(getErrorMessage(err, "Không gửi lại được mã. Vui lòng thử lại."));
+      setError(
+        getErrorMessage(err, "Không gửi lại được mã. Vui lòng thử lại."),
+      );
     }
   };
 
@@ -128,7 +143,11 @@ export default function RegisterForm({
     const clean = value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setOtp(clean);
     // Tự động xác thực khi nhập đủ 6 số
-    if (clean.length === OTP_LENGTH && step === 2 && !verifyOTPCode.isMutating) {
+    if (
+      clean.length === OTP_LENGTH &&
+      step === 2 &&
+      !verifyOTPCode.isMutating
+    ) {
       void handleVerifyOtp(clean);
     }
   };
