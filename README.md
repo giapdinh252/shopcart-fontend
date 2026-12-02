@@ -1,5 +1,15 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Chạy local và Docker — F2-06
+
+Xem [LOCAL_DEVELOPMENT.md](../docs/LOCAL_DEVELOPMENT.md) tại gốc workspace để chạy Backend/Frontend trên Windows với PostgreSQL/Redis Docker qua loopback, hoặc chạy toàn bộ bằng Compose.
+
+- Local: đặt `NEXT_PUBLIC_API_URL=http://localhost:3000`, chạy `npm run dev -- --port 3001`.
+- Compose build URL API bằng build argument; thay URL phải rebuild image. Biến này là URL công khai, không chứa credential; client tự thêm `/api/v1`.
+- Image phục vụ cổng `3000`, host local `127.0.0.1:3001`; runtime dùng user `node`. Context loại `.env*`, khóa, log và artifact local.
+- Build Windows giữ `npm run build` mặc định; Docker dùng `npm run build -- --webpack` vì lỗi resolver Google Fonts của Turbopack trên Linux với Next 16.4 hiện tại.
+- Swagger backend vẫn hoạt động trong Compose local (`APP_ENV=development`), tắt hoàn toàn khi backend production.
+
 ## Getting Started
 
 First, run the development server:
