@@ -10,6 +10,8 @@ import type { PrivateKey } from "@/lib/private-session";
 import type {
   CreateOrderPayload,
   MyOrdersResponse,
+  OrderQuote,
+  OrderQuotePayload,
   OrderResponse,
 } from "@/app/models/OrderModel";
 
@@ -27,14 +29,11 @@ function unwrapOrder(raw: unknown): OrderResponse {
   return raw as OrderResponse;
 }
 
-function buildPaymentNote(dto: CreateOrderPayload): string | undefined {
+function buildPaymentNote(note: string | undefined, paymentMethod: CreateOrderPayload["paymentMethod"]): string | undefined {
   // Nợ backend: CreateOrderDto chưa có paymentMethod nên gửi kèm trong note.
   // Giữ đúng hành vi cũ: chỉ sinh "payment:..." khi note == null/undefined.
   return (
-    dto.note ??
-    (dto.paymentMethod && dto.paymentMethod !== "cod"
-      ? `payment:${dto.paymentMethod}`
-      : dto.note)
+    note ?? (paymentMethod && paymentMethod !== "cod" ? `payment:${paymentMethod}` : undefined)
   );
 }
 
@@ -100,15 +99,34 @@ export function getOrderApiErrorMessage(
   return fallback;
 }
 
+export function useOrderQuote(payload: OrderQuotePayload | null) {
+  const sessionId = useAuthStore((s) => s.sessionId);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  return useSWR(
+    payload && sessionId && accessToken && isHydrated
+      ? (["private", sessionId, API_ENDPOINTS.ORDERS.QUOTE, payload] as const)
+      : null,
+    async ([, expected, url, request]) => {
+      const res = await api.post<{ data: OrderQuote }>(url, request, sessionConfig(expected));
+      assertSession(expected);
+      return res.data.data;
+    },
+    { revalidateOnMount: true, dedupingInterval: 0, shouldRetryOnError: false },
+  );
+}
+
 export function useCreateOrder() {
   return useSessionMutation(
     API_ENDPOINTS.ORDERS.CREATE,
-    async (key, arg: CreateOrderPayload, expected) => {
-      const { paymentMethod: _omit, ...dto } = arg;
+    async (key, arg: CreateOrderPayload & { idempotencyKey?: string }, expected) => {
+      const { paymentMethod, idempotencyKey, ...dto } = arg;
+      const config = sessionConfig(expected);
+      if (idempotencyKey) config.headers["Idempotency-Key"] = idempotencyKey;
       const res = await api.post(key, {
         ...dto,
-        note: buildPaymentNote(arg),
-      }, sessionConfig(expected));
+        note: buildPaymentNote(dto.note, paymentMethod),
+      }, config);
       return unwrapOrder(res.data);
     },
   );

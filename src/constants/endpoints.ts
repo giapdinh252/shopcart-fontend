@@ -28,6 +28,7 @@ export const API_ENDPOINTS = {
     CLEAR: "/carts",
   },
   ORDERS: {
+    QUOTE: "/orders/quote",
     CREATE: "/orders",
     MINE: "/orders",
     DETAIL: (id: string) => `/orders/${id}`,

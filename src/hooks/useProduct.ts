@@ -1,11 +1,29 @@
 import useSWR from "swr";
 import api from "@/lib/axios";
+import { API_ENDPOINTS } from "@/constants/endpoints";
 import {
   BestDealsInput,
   GetProductDetailResponse,
   GetProductsQueryParams,
   GetProductsResponse,
+  ProductResponseDto,
+  ProductVariantResponseDto,
 } from "@/app/models/ProductModel";
+
+type VariantDetail = ProductVariantResponseDto & {
+  product?: Pick<ProductResponseDto, "name" | "slug" | "thumbnail">;
+};
+
+export function useProductVariant(variantId: string | undefined) {
+  return useSWR(
+    variantId ? API_ENDPOINTS.VARIANTS.DETAIL(variantId) : null,
+    async (url: string) => {
+      const { data } = await api.get<{ data: VariantDetail }>(url);
+      return data.data;
+    },
+    { shouldRetryOnError: false },
+  );
+}
 
 const Get_Product_KEY = "/products/best-deals";
 

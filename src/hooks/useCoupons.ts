@@ -37,11 +37,11 @@ export function useValidateCoupon() {
   );
 }
 
-export function useAvailableCoupons(orderTotal?: number) {
+export function useAvailableCoupons(orderTotal?: number, enabled = true) {
   const sessionId = useAuthStore((s) => s.sessionId);
   const accessToken = useAuthStore((s) => s.accessToken);
   const isHydrated = useAuthStore((s) => s.isHydrated);
-  const shouldFetch = isHydrated && !!accessToken;
+  const shouldFetch = enabled && isHydrated && !!accessToken;
 
   return useSWR<AvailableCoupon[]>(
     shouldFetch && sessionId ? ["private", sessionId, API_ENDPOINTS.COUPONS.AVAILABLE, orderTotal ?? 0] : null,

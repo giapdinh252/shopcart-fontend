@@ -16,11 +16,30 @@ export interface CreateOrderItemPayload {
   quantity: number;
 }
 
-export interface CreateOrderPayload {
+export interface OrderQuotePayload {
   couponCode?: string;
+  items: CreateOrderItemPayload[];
+}
+
+export interface OrderQuote {
+  items: (CreateOrderItemPayload & {
+    productName: string;
+    sku: string;
+    price: number;
+    lineTotal: number;
+    flashSaleItemId: string | null;
+  })[];
+  subTotal: number;
+  shippingFee: number;
+  discountAmount: number;
+  totalAmount: number;
+  couponCode: string | null;
+}
+
+export interface CreateOrderPayload extends OrderQuotePayload {
   shippingAddress: ShippingAddressVN;
   note?: string;
-  items: CreateOrderItemPayload[];
+  expectedTotalAmount?: number;
   /** Chỉ lưu ở frontend/note — backend CreateOrderDto hiện chưa có field này */
   paymentMethod?: PaymentMethod;
 }

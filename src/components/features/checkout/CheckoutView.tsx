@@ -1,53 +1,84 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Image from "next/image";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEnrichedCart } from "@/hooks/useEnrichedCart";
-import { useCreateOrder } from "@/hooks/useOrders";
-import { useAvailableCoupons, useValidateCoupon } from "@/hooks/useCoupons";
+import { getOrderApiErrorMessage, useCreateOrder, useOrderQuote } from "@/hooks/useOrders";
+import { useAvailableCoupons } from "@/hooks/useCoupons";
 import { useAddAddress, useProfile } from "@/hooks/useProfile";
+import { useProductVariant } from "@/hooks/useProduct";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useAuthModalStore } from "@/stores/useAuthModalStore";
-import type { PaymentMethod } from "@/app/models/OrderModel";
+import type { CreateOrderPayload } from "@/app/models/OrderModel";
+import { createSessionId } from "@/lib/session-id";
+import { readBuyNow } from "@/utils/buy-now";
+import { getVariantImage } from "@/utils/productHelper";
+import CheckoutItemImage from "./CheckoutItemImage";
 
-const SHIPPING_FEE = 30000;
+const formatVND = new Intl.NumberFormat("vi-VN", {
+  style: "currency", currency: "VND", maximumFractionDigits: 2,
+}).format;
 
-function formatVND(n: number) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(n || 0);
-}
-
-const PAYMENT_OPTIONS: { id: PaymentMethod; label: string; hint?: string }[] = [
-  { id: "cod", label: "Thanh toán khi nhận hàng (COD)" },
-  { id: "vnpay", label: "VNPay", hint: "Sắp ra mắt — đơn sẽ tạo dạng COD" },
-  { id: "momo", label: "MoMo", hint: "Sắp ra mắt — đơn sẽ tạo dạng COD" },
-  { id: "card", label: "Thẻ tín dụng / ghi nợ", hint: "Sắp ra mắt — đơn sẽ tạo dạng COD" },
-];
+type Attempt = {
+  request: CreateOrderPayload & { idempotencyKey: string };
+  fromCart: boolean;
+  saveAddress: boolean;
+};
 
 export default function CheckoutView() {
   const router = useRouter();
+  const buyNow = readBuyNow(useSearchParams());
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const isAuthenticated = useAuthStore((s) => !!s.accessToken && !!s.user);
   const openAuthModal = useAuthModalStore((s) => s.openModal);
+  const fromCart = buyNow === null;
+  const { data: directVariant } = useProductVariant(isAuthenticated && buyNow ? buyNow.variantId : undefined);
+  const directProduct = buyNow ? directVariant?.product : undefined;
 
-  const { enriched, subTotal, isLoading, clear } = useEnrichedCart();
+  const { enriched, items: cartItems, isLoading, error: cartError, clear, mutate: reloadCart } = useEnrichedCart(fromCart);
   const { data: profile } = useProfile();
-  const { trigger: createOrder, isMutating: placing } = useCreateOrder();
-  const { trigger: validateCoupon, isMutating: validating } = useValidateCoupon();
+  const { trigger: createOrder } = useCreateOrder();
   const { trigger: saveAddress } = useAddAddress();
-  const { data: availableCoupons } = useAvailableCoupons(subTotal);
-
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [couponCode, setCouponCode] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [appliedCode, setAppliedCode] = useState("");
   const [shouldSaveAddress, setShouldSaveAddress] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [pending, setPending] = useState<Attempt | null>(null);
+  const submitting = useRef(false);
+
+  const items = fromCart
+    ? cartItems.map(({ variantId, quantity }) => ({ variantId, quantity }))
+    : buyNow ? [buyNow] : [];
+  const cartUnavailable = fromCart && !!cartError;
+  const { data: quote, error: quoteError, isValidating, mutate: reloadQuote } = useOrderQuote(
+    isAuthenticated && items.length && !cartUnavailable
+      ? { items, couponCode: appliedCode || undefined }
+      : null,
+  );
+  const readyQuote = !quoteError && !isValidating ? quote : undefined;
+  const { data: availableCoupons } = useAvailableCoupons(readyQuote?.subTotal, !!readyQuote);
+  const couponEdited = couponCode.trim() !== appliedCode;
+  const locked = placing || !!pending;
+  const displayLines = items.map(({ variantId, quantity }) => {
+    const line = readyQuote?.items.find((item) => item.variantId === variantId.toLowerCase());
+    const cartLine = fromCart ? enriched.find((item) => item.variantId === variantId) : undefined;
+    return {
+      variantId, quantity, name: line?.productName ?? cartLine?.name ?? "Sản phẩm đã chọn",
+      label: cartLine?.variantLabel || line?.sku || cartLine?.sku,
+      image: fromCart ? cartLine?.image : getVariantImage(directVariant),
+      fallbackImage: fromCart ? undefined : directVariant?.product?.thumbnail,
+      total: line?.lineTotal,
+    };
+  });
+
+  const applyCoupon = (code: string) => {
+    setCouponCode(code);
+    setAppliedCode(code);
+    setFormError(null);
+    if (code === appliedCode) void reloadQuote().catch(() => undefined);
+  };
 
   const [form, setForm] = useState({
     receiverName: "",
@@ -59,12 +90,10 @@ export default function CheckoutView() {
     note: "",
   });
 
-  const savedAddresses = useMemo(() => profile?.addresses ?? [], [profile]);
+  const savedAddresses = profile?.addresses ?? [];
 
   const set = (k: keyof typeof form) => (value: string) =>
     setForm((p) => ({ ...p, [k]: value }));
-
-  const total = Math.max(subTotal + SHIPPING_FEE - discount, 0);
 
   const fillFromSaved = (id: string) => {
     const a = savedAddresses.find((x) => x.id === id);
@@ -80,80 +109,60 @@ export default function CheckoutView() {
     }));
   };
 
-  const applyCoupon = async () => {
-    setCouponMsg(null);
-    if (!couponCode.trim()) {
-      setDiscount(0);
-      return;
-    }
-    try {
-      const res = await validateCoupon({ code: couponCode, orderTotal: subTotal });
-      setDiscount(res?.discountAmount ?? 0);
-      setCouponMsg(
-        res?.discountAmount
-          ? `Áp dụng ${res.code}: giảm ${formatVND(res.discountAmount)}`
-          : (res?.message ?? "Mã không hợp lệ"),
-      );
-    } catch (e: unknown) {
-      setDiscount(0);
-      setCouponMsg(
-        (e as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? "Mã giảm giá không hợp lệ.",
-      );
-    }
-  };
-
   const submit = async () => {
+    if (submitting.current) return;
     setFormError(null);
-    if (!form.receiverName.trim() || !form.phoneNumber.trim() || !form.province.trim() || !form.district.trim() || !form.ward.trim() || !form.detailAddress.trim()) {
-      setFormError("Vui lòng nhập đầy đủ họ tên, SĐT và địa chỉ (Tỉnh/Huyện/Xã + chi tiết).");
-      return;
-    }
-    if (!enriched.length) {
-      setFormError("Giỏ hàng trống.");
-      return;
-    }
-    try {
-      if (shouldSaveAddress && isAuthenticated) {
-        try {
-          await saveAddress({
-            receiverName: form.receiverName.trim(),
-            phoneNumber: form.phoneNumber.trim(),
-            province: form.province.trim(),
-            district: form.district.trim(),
-            ward: form.ward.trim(),
-            detailAddress: form.detailAddress.trim(),
-          });
-        } catch {
-          // Không chặn đặt hàng nếu lưu địa chỉ lỗi
-        }
+    let attempt = pending;
+    if (!attempt) {
+      if (!readyQuote || couponEdited || cartUnavailable) return;
+      const shippingAddress = {
+        receiverName: form.receiverName.trim(),
+        phoneNumber: form.phoneNumber.trim(),
+        province: form.province.trim(),
+        district: form.district.trim(),
+        ward: form.ward.trim(),
+        detailAddress: form.detailAddress.trim(),
+      };
+      if (Object.values(shippingAddress).some((value) => !value)) {
+        setFormError("Vui lòng nhập đầy đủ họ tên, SĐT và địa chỉ (Tỉnh/Huyện/Xã + chi tiết).");
+        return;
       }
-      const order = await createOrder({
-        couponCode: couponCode.trim() ? couponCode.trim().toUpperCase() : undefined,
-        shippingAddress: {
-          receiverName: form.receiverName.trim(),
-          phoneNumber: form.phoneNumber.trim(),
-          province: form.province.trim(),
-          district: form.district.trim(),
-          ward: form.ward.trim(),
-          detailAddress: form.detailAddress.trim(),
+      attempt = {
+        fromCart,
+        saveAddress: shouldSaveAddress,
+        request: {
+          idempotencyKey: createSessionId(),
+          items,
+          couponCode: readyQuote.couponCode ?? undefined,
+          expectedTotalAmount: readyQuote.totalAmount,
+          shippingAddress,
+          note: form.note.trim() || undefined,
         },
-        note: [
-          form.note.trim(),
-          paymentMethod !== "cod" ? `payment:${paymentMethod}` : "",
-        ]
-          .filter(Boolean)
-          .join(" | ") || undefined,
-        items: enriched.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
-        paymentMethod,
-      });
-      await clear();
+      };
+    }
+    submitting.current = true;
+    setPlacing(true);
+    try {
+      const order = await createOrder(attempt.request);
+      if (attempt.saveAddress) void saveAddress(attempt.request.shippingAddress).catch(() => undefined);
+      if (attempt.fromCart) void clear().catch(() => undefined);
       router.push(`/orders/${order.id}`);
-    } catch (e: unknown) {
-      setFormError(
-        (e as { response?: { data?: { message?: string | string[] } } })?.response
-          ?.data?.message?.toString() ?? "Đặt hàng thất bại. Vui lòng thử lại.",
-      );
+    } catch (error: unknown) {
+      const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
+      if (!response?.status || response.status >= 500 || response.status === 408 || (pending && response.status === 429)) {
+        setPending(attempt);
+        setFormError("Chưa xác nhận được kết quả đặt hàng. Bấm Thử lại để kiểm tra cùng đơn.");
+      } else {
+        setPending(null);
+        if (response.status === 409 && response.data?.code === "ORDER_PRICE_CHANGED") {
+          setFormError("Tổng tiền đã thay đổi. Vui lòng kiểm tra báo giá mới và xác nhận lại.");
+        } else {
+          setFormError(getOrderApiErrorMessage(error, "Đặt hàng thất bại. Vui lòng thử lại."));
+        }
+        if ([400, 404, 409].includes(response.status)) await reloadQuote().catch(() => undefined);
+      }
+      submitting.current = false;
+      setPlacing(false);
     }
   };
 
@@ -176,19 +185,40 @@ export default function CheckoutView() {
   return (
     <div className="w-full bg-[#FAFAFA] min-h-screen py-8 md:py-12">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <nav className="text-xs text-gray-500 font-medium mb-6 flex items-center gap-2">
-          <Link href="/" className="hover:text-gray-800">Trang chủ</Link>
-          <span>/</span>
-          <Link href="/cart" className="hover:text-gray-800">Giỏ hàng</Link>
-          <span>/</span>
-          <span className="text-gray-900 font-bold">Thanh toán</span>
+        <nav aria-label="Đường dẫn thanh toán" className="text-xs text-gray-500 font-medium mb-6 flex items-center gap-2">
+          <Link href="/" className="shrink-0 hover:text-gray-800">Trang chủ</Link>
+          {fromCart ? (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link href="/cart" className="shrink-0 hover:text-gray-800">Giỏ hàng</Link>
+            </>
+          ) : directProduct?.slug ? (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link
+                href={`/products/${encodeURIComponent(directProduct.slug)}`}
+                aria-label={directProduct.name || "Sản phẩm"}
+                className="min-w-0 truncate hover:text-gray-800"
+              >
+                <span className="sm:hidden">Sản phẩm</span>
+                <span className="hidden sm:inline">{directProduct.name || "Sản phẩm"}</span>
+              </Link>
+            </>
+          ) : null}
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="shrink-0 text-gray-900 font-bold">Thanh toán</span>
         </nav>
 
-        {isLoading ? (
+        {fromCart && isLoading && !locked ? (
           <p className="text-sm text-gray-500">Đang tải giỏ hàng...</p>
-        ) : enriched.length === 0 ? (
+        ) : cartUnavailable && !locked ? (
+          <div role="alert" className="bg-white rounded-3xl p-10 text-center space-y-3">
+            <p>Không tải được giỏ hàng.</p>
+            <button type="button" className="underline" onClick={() => void reloadCart().catch(() => undefined)}>Tải lại giỏ hàng</button>
+          </div>
+        ) : items.length === 0 && !locked ? (
           <div className="bg-white rounded-3xl p-10 text-center space-y-3">
-            <p className="font-bold">Không có sản phẩm để thanh toán</p>
+            <p className="font-bold">{buyNow === false ? "Liên kết mua ngay không hợp lệ." : "Không có sản phẩm để thanh toán"}</p>
             <Link href="/cart" className="inline-block bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full">
               Về giỏ hàng
             </Link>
@@ -198,36 +228,33 @@ export default function CheckoutView() {
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
               <h2 className="text-xl md:text-2xl font-extrabold text-gray-900 mb-6">
-                Sản phẩm ({enriched.length})
+                Sản phẩm ({displayLines.length})
               </h2>
               <div className="space-y-4">
-                {enriched.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-4">
+                {displayLines.map((item) => (
+                  <div key={item.variantId} className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4 min-w-0">
-                      <div className="relative w-16 h-16 bg-[#F7F7F7] rounded-2xl overflow-hidden shrink-0">
-                        {item.image ? (
-                          <Image src={item.image} alt={item.name} fill className="object-contain p-1" />
-                        ) : null}
-                      </div>
+                      <CheckoutItemImage name={item.name} image={item.image} fallback={item.fallbackImage} />
                       <div className="min-w-0">
                         <h3 className="text-sm font-extrabold truncate">{item.name}</h3>
-                        <p className="text-xs text-gray-500">{item.variantLabel || item.sku}</p>
+                         <p className="text-xs text-gray-500">{item.label}</p>
                         <p className="text-xs text-gray-500">SL: {item.quantity}</p>
                       </div>
                     </div>
                     <span className="text-sm font-extrabold shrink-0">
-                      {formatVND(item.price * item.quantity)}
+                      {item.total === undefined ? "—" : formatVND(item.total)}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 space-y-4">
+            <fieldset disabled={locked} className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 space-y-4 min-w-0">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-extrabold">Thông tin giao hàng</h2>
                 {savedAddresses.length > 0 ? (
                   <select
+                    aria-label="Địa chỉ đã lưu"
                     onChange={(e) => fillFromSaved(e.target.value)}
                     defaultValue=""
                     className="text-xs border rounded-full px-3 py-2"
@@ -253,8 +280,9 @@ export default function CheckoutView() {
                   ] as const
                 ).map(([key, label]) => (
                   <div key={key} className="space-y-1.5">
-                    <label className="text-xs font-bold block">{label}</label>
+                    <label htmlFor={`checkout-${key}`} className="text-xs font-bold block">{label}</label>
                     <input
+                      id={`checkout-${key}`}
                       value={form[key]}
                       onChange={(e) => set(key)(e.target.value)}
                       placeholder="Nhập..."
@@ -264,8 +292,9 @@ export default function CheckoutView() {
                 ))}
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold block">Địa chỉ chi tiết*</label>
+                <label htmlFor="checkout-detail" className="text-xs font-bold block">Địa chỉ chi tiết*</label>
                 <input
+                  id="checkout-detail"
                   value={form.detailAddress}
                   onChange={(e) => set("detailAddress")(e.target.value)}
                   placeholder="Số nhà, tên đường..."
@@ -273,8 +302,9 @@ export default function CheckoutView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold block">Ghi chú</label>
+                <label htmlFor="checkout-note" className="text-xs font-bold block">Ghi chú</label>
                 <input
+                  id="checkout-note"
                   value={form.note}
                   onChange={(e) => set("note")(e.target.value)}
                   placeholder="Ghi chú cho người bán..."
@@ -290,11 +320,11 @@ export default function CheckoutView() {
                 />
                 Lưu địa chỉ này vào hồ sơ
               </label>
-            </div>
+            </fieldset>
           </div>
 
           <div className="lg:col-span-5 bg-white border border-gray-200 rounded-3xl p-6 md:p-8 space-y-6">
-            <div className="space-y-3">
+            <fieldset disabled={locked} className="space-y-3 min-w-0">
               <h2 className="text-xl font-extrabold">Mã giảm giá</h2>
               <div className="flex items-center bg-[#F3F4F6] rounded-full p-1.5 pl-5">
                 <input
@@ -304,20 +334,23 @@ export default function CheckoutView() {
                   className="bg-transparent w-full text-xs focus:outline-none uppercase"
                 />
                 <button
-                  onClick={applyCoupon}
-                  disabled={validating}
+                  onClick={() => applyCoupon(couponCode.trim())}
                   className="bg-[#003d29] text-white text-xs font-bold px-5 py-2.5 rounded-full shrink-0 disabled:opacity-50"
                 >
-                  {validating ? "..." : "Áp dụng"}
+                  Áp dụng
                 </button>
               </div>
-              {couponMsg ? <p className="text-xs text-gray-600">{couponMsg}</p> : null}
+              {couponEdited ? <p className="text-xs text-gray-600">Bấm Áp dụng để cập nhật báo giá.</p> : null}
+              {!couponEdited && readyQuote?.couponCode ? (
+                <p className="text-xs text-gray-600">Đã áp dụng {readyQuote.couponCode}: giảm {formatVND(readyQuote.discountAmount)}</p>
+              ) : null}
+              {appliedCode ? <button type="button" className="text-xs underline" onClick={() => applyCoupon("")}>Bỏ mã giảm giá</button> : null}
               {availableCoupons && availableCoupons.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {availableCoupons.slice(0, 5).map((c) => (
                     <button
                       key={c.id}
-                      onClick={() => setCouponCode(c.code)}
+                      onClick={() => applyCoupon(c.code)}
                       className="text-xs font-bold border border-dashed border-gray-300 rounded-full px-3 py-1.5 hover:border-[#003d29]"
                     >
                       {c.code}
@@ -325,56 +358,47 @@ export default function CheckoutView() {
                   ))}
                 </div>
               ) : null}
-            </div>
+            </fieldset>
 
             <div className="space-y-3">
               <h3 className="font-extrabold">Phương thức thanh toán</h3>
-              {PAYMENT_OPTIONS.map((o) => (
-                <label key={o.id} className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === o.id}
-                    onChange={() => setPaymentMethod(o.id)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="block text-sm font-semibold">{o.label}</span>
-                    {o.hint && o.id !== "cod" ? (
-                      <span className="block text-xs text-amber-600">{o.hint}</span>
-                    ) : null}
-                  </span>
-                </label>
-              ))}
+              <p className="text-sm font-semibold">Thanh toán khi nhận hàng (COD)</p>
             </div>
 
             <div className="space-y-2 text-sm border-t pt-4">
               <div className="flex justify-between">
                 <span className="text-gray-500">Tạm tính</span>
-                <span className="font-bold">{formatVND(subTotal)}</span>
+                <span className="font-bold">{readyQuote ? formatVND(readyQuote.subTotal) : "—"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Phí vận chuyển</span>
-                <span className="font-bold">{formatVND(SHIPPING_FEE)}</span>
+                <span className="font-bold">{readyQuote ? formatVND(readyQuote.shippingFee) : "—"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Giảm giá</span>
-                <span className="font-bold text-green-700">-{formatVND(discount)}</span>
+                <span className="font-bold text-green-700">{readyQuote ? formatVND(-readyQuote.discountAmount) : "—"}</span>
               </div>
               <div className="flex justify-between text-base font-extrabold">
                 <span>Tổng cộng</span>
-                <span>{formatVND(total)}</span>
+                <span>{readyQuote ? formatVND(readyQuote.totalAmount) : "—"}</span>
               </div>
             </div>
 
-            {formError ? <p className="text-xs text-red-600">{formError}</p> : null}
+            {isValidating ? <p role="status" className="text-xs">Đang cập nhật báo giá...</p> : null}
+            {quoteError && !isValidating ? (
+              <div className="space-y-1 text-xs text-red-600">
+                <p role="alert">{getOrderApiErrorMessage(quoteError, "Không tải được báo giá. Vui lòng thử lại.")}</p>
+                <button type="button" className="underline" disabled={locked} onClick={() => void reloadQuote().catch(() => undefined)}>Tải lại báo giá</button>
+              </div>
+            ) : null}
+            {formError ? <p role="alert" className="text-xs text-red-600">{formError}</p> : null}
 
             <button
               onClick={submit}
-              disabled={placing}
+              disabled={placing || (!pending && (!readyQuote || couponEdited || cartUnavailable))}
               className="w-full bg-[#003d29] text-white font-bold py-4 rounded-full text-sm disabled:opacity-50"
             >
-              {placing ? "Đang đặt hàng..." : `Đặt hàng • ${formatVND(total)}`}
+              {placing ? "Đang đặt hàng..." : pending ? "Thử lại" : readyQuote ? `Đặt hàng • ${formatVND(readyQuote.totalAmount)}` : "Đặt hàng"}
             </button>
           </div>
         </div>

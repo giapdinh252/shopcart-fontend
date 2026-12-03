@@ -1,5 +1,7 @@
 "use client";
 
+import { buyNowHref } from "@/utils/buy-now";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -231,7 +233,9 @@ export default function ProductDetailView() {
                 try {
                   setIsBuyingNow(true);
 
-                  router.push("/checkout");
+                  router.push(
+                    buyNowHref({ variantId: matchedVariant.id, quantity: qty }),
+                  );
                 } catch (e: unknown) {
                   const msg =
                     (e as { response?: { data?: { message?: string } } })

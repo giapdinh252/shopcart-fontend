@@ -16,8 +16,8 @@ function variantLabel(attrs?: Record<string, unknown>): string {
   return Object.values(attrs).filter(Boolean).join(" / ");
 }
 
-export function useEnrichedCart() {
-  const cart = useCart();
+export function useEnrichedCart(enabled = true) {
+  const cart = useCart(enabled);
   const [details, setDetails] = useState<Record<string, VariantDetail>>({});
   const [loadingDetails, setLoadingDetails] = useState(false);
 
