@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CategoryBanner } from "@/components/category/CategoryBanner";
 import { CategoryFilterBar } from "@/components/category/CategoryFilterBar";
 import { ProductCard } from "@/components/features/product/components/ProductCard";
+import { Pagination } from "@/components/common/Pagination";
 import { useGetProductsQuery } from "@/hooks/useProduct";
 import { resolveCategoryId, useGetCategoriesQuery } from "@/hooks/useCategory";
 
@@ -13,6 +15,7 @@ interface CategoryDetailViewProps {
 }
 
 const PAGE_SIZE = 12;
+const SORT_VALUES = new Set(["", "latest", "price-asc", "price-desc"]);
 
 const prettifySlug = (slug: string) =>
   decodeURIComponent(slug)
@@ -21,8 +24,39 @@ const prettifySlug = (slug: string) =>
     .join(" ");
 
 export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<string>("");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const sortParam = searchParams.get("sort") ?? "";
+  const sort = SORT_VALUES.has(sortParam) ? sortParam : "";
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+
+  const applyQuery = useCallback(
+    (next: { page?: number; sort?: string }, mode: "push" | "replace" = "push") => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next.sort !== undefined) {
+        if (next.sort) params.set("sort", next.sort);
+        else params.delete("sort");
+      }
+      if (next.page !== undefined) {
+        if (next.page > 1) params.set("page", String(next.page));
+        else params.delete("page");
+      }
+      const query = params.toString();
+      const url = query ? `${pathname}?${query}` : pathname;
+      if (mode === "push") {
+        router.push(url);
+        document
+          .getElementById("products")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        router.replace(url);
+      }
+    },
+    [pathname, router, searchParams],
+  );
 
   const { data: categories } = useGetCategoriesQuery();
   const category = useMemo(
@@ -50,7 +84,6 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
       base.sortBy = "createdAt";
       base.sortDesc = true;
     }
-    // Ưu tiên lọc theo ID number, fallback sang slug khi chưa resolve được ID
     if (categoryId !== null) base.category = categoryId;
     else base.categorySlug = slug;
     return base as Parameters<typeof useGetProductsQuery>[0];
@@ -58,6 +91,14 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
 
   const { data, isLoading, error } = useGetProductsQuery(queryInput);
   const products = data?.data || [];
+
+  useEffect(() => {
+    if (isLoading || error || data?.totalPages === undefined) return;
+    const lastPage = Math.max(1, data.totalPages);
+    if (page > lastPage) {
+      applyQuery({ page: lastPage }, "replace");
+    }
+  }, [applyQuery, data?.totalPages, error, isLoading, page]);
 
   const title = category?.name || `${prettifySlug(slug)} For You!`;
   const bannerTitle =
@@ -84,8 +125,7 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
                 id="category-sort"
                 value={sort}
                 onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
+                  applyQuery({ sort: e.target.value, page: 1 });
                 }}
                 className="appearance-none pl-4 pr-9 py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-semibold text-gray-800 hover:border-gray-400 transition-colors"
               >
@@ -140,33 +180,12 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
                 ))}
               </div>
 
-              <div className="flex items-center justify-center gap-3 pt-4">
-                <button
-                  type="button"
-                  disabled={page <= 1 || isLoading}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-5 py-2 rounded-full border border-gray-300 text-sm font-semibold disabled:opacity-40 hover:border-gray-500 transition-colors"
-                >
-                  Trước
-                </button>
-                <span className="text-sm font-semibold text-gray-700">
-                  Trang {data?.page || page}
-                  {data?.totalPages ? ` / ${data.totalPages}` : ""}
-                </span>
-                <button
-                  type="button"
-                  disabled={
-                    isLoading ||
-                    (typeof data?.hasNextPage === "boolean"
-                      ? !data.hasNextPage
-                      : products.length < PAGE_SIZE)
-                  }
-                  onClick={() => setPage((p) => p + 1)}
-                  className="px-5 py-2 rounded-full bg-gray-900 text-white text-sm font-semibold disabled:opacity-40 hover:bg-black transition-colors"
-                >
-                  Tiếp
-                </button>
-              </div>
+              <Pagination
+                page={data?.page ?? page}
+                totalPages={data?.totalPages ?? 1}
+                disabled={isLoading}
+                onChange={(next) => applyQuery({ page: next })}
+              />
             </>
           )}
         </section>

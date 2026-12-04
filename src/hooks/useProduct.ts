@@ -5,7 +5,7 @@ import {
   BestDealsInput,
   GetProductDetailResponse,
   GetProductsQueryParams,
-  GetProductsResponse,
+  GetProductsWireResponse,
   ProductResponseDto,
   ProductVariantResponseDto,
 } from "@/app/models/ProductModel";
@@ -27,14 +27,19 @@ export function useProductVariant(variantId: string | undefined) {
 
 const Get_Product_KEY = "/products/best-deals";
 
+function normalizeProductsResponse(response: GetProductsWireResponse) {
+  const { data, meta, ...flatMeta } = response;
+  return { ...(meta ?? flatMeta), data };
+}
+
 export const useGetBestDealsQuery = (input: BestDealsInput) => {
   return useSWR(
     [Get_Product_KEY, input],
     async ([key, input]) => {
-      const response = await api.get<GetProductsResponse>(key, {
+      const response = await api.get<GetProductsWireResponse>(key, {
         params: input,
       });
-      return response?.data;
+      return normalizeProductsResponse(response.data);
     },
     { keepPreviousData: true },
   );
@@ -68,10 +73,10 @@ export const useGetProductsQuery = (input: GetProductsQueryParams | null) => {
           ([, v]) => v !== undefined && v !== null && v !== "",
         ),
       );
-      const response = await api.get<GetProductsResponse>(key, {
+      const response = await api.get<GetProductsWireResponse>(key, {
         params,
       });
-      return response?.data;
+      return normalizeProductsResponse(response.data);
     },
     { keepPreviousData: true },
   );
