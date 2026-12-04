@@ -1,10 +1,12 @@
 import {
   ApiDataResponsePagedList,
   PaginationInputModel,
+  PaginationResultModel,
   ResultDetailResponse,
 } from "@/app/models/api";
 export interface BestDealsInput {
   limit?: number;
+  page?: number;
   categorySlug?: string;
 }
 export interface GetProductsQueryParams {
@@ -19,6 +21,31 @@ export interface GetProductsQueryParams {
   sortBy?: string;
   sortDesc?: boolean;
 }
+export type CardDisplayType = "swatch" | "chip" | "text";
+
+export interface CardOffer {
+  variantId: string;
+  price: number;
+  regularPrice: number;
+  flashSaleItemId: string | null;
+  image: string | null;
+}
+
+export interface CardPreviewGroup {
+  key: string;
+  label: string;
+  displayType: CardDisplayType;
+  totalValues: number;
+  values: string[];
+}
+
+export interface CardSummary {
+  offer: CardOffer;
+  hasPriceRange: boolean;
+  availableVariantCount: number;
+  previewGroups: CardPreviewGroup[];
+}
+
 export interface IProductItem {
   id: string;
   name: string;
@@ -27,6 +54,7 @@ export interface IProductItem {
   thumbnail: string;
   ratingAvg: number;
   reviewCount: number;
+  cardSummary?: CardSummary | null;
 }
 // 1. Interface cho thuộc tính động của sản phẩm (attributes)
 export interface ProductAttributes {
@@ -97,6 +125,9 @@ export interface ApiResponse<T> {
 }
 
 export type GetProductsResponse = ApiDataResponsePagedList<IProductItem>;
+export type GetProductsWireResponse = ApiResponse<IProductItem[]> & {
+  meta?: PaginationResultModel;
+} & Partial<PaginationResultModel>;
 
 export type GetProductDetailResponse = ResultDetailResponse<ProductResponseDto>;
 export type GetProductInput = PaginationInputModel;

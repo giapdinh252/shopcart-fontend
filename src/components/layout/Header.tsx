@@ -82,7 +82,7 @@ export function Header() {
             href="/cart"
             className="flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-[#003d29]"
           >
-            <div className="relative">
+            <div id="cart-icon" className="relative">
               <ShoppingCart className="w-5 h-5" />
               <span className="absolute -top-1.5 -right-2 bg-[#003d29] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                 {count > 99 ? "99+" : count}
