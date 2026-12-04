@@ -11,10 +11,13 @@ import { HeroBanner } from "@/components/home/HeroBanner";
 import { ProductCarouselSection } from "@/components/home/ProductCarouselSection";
 import { ServicesSection } from "@/components/home/ServicesSection";
 import { useGetBestDealsQuery } from "@/hooks/useProduct";
+import { useActiveFlashSales } from "@/hooks/useFlashSales";
 
 export default function HomePage() {
   const { data, isLoading } = useGetBestDealsQuery({ limit: 10 });
-  console.log("Best Deals Data:", data);
+  const flashProducts = useActiveFlashSales();
+  const bestDeals = data?.data || [];
+
   return (
     <div className="space-y-4">
       <HeroBanner />
@@ -26,9 +29,17 @@ export default function HomePage() {
       ) : (
         <ProductCarouselSection
           title="Todays Best Deals For You!"
-          products={data?.data || []}
+          products={bestDeals}
         />
       )}
+
+      {flashProducts.length > 0 ? (
+        <ProductCarouselSection
+          title="Flash Sale đang diễn ra"
+          products={flashProducts}
+          appearance="flash"
+        />
+      ) : null}
 
       <BrandSection />
 
@@ -36,18 +47,13 @@ export default function HomePage() {
 
       <ProductCarouselSection
         title="Weekly Popular Products"
-        products={data?.data || []}
+        products={bestDeals}
       />
 
       <CashbackBanner />
       <BestDealsFilterSection />
 
       <FlatCashbackBanner />
-
-      {/* <ProductCarouselSection
-        title=" Most Selling Products"
-        products={WEEKLY_PRODUCTS}
-      /> */}
 
       <ServicesSection />
     </div>

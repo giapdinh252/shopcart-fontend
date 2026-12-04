@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useRef,
-  useState,
-  useEffect,
-  MouseEvent as ReactMouseEvent,
-} from "react";
+import { useRef } from "react";
 import { ProductCard } from "@/components/features/product/components/ProductCard";
 import { IProductItem } from "@/app/models/ProductModel";
 
@@ -16,135 +11,65 @@ export interface CarouselProductItem extends IProductItem {
 interface ProductCarouselSectionProps {
   title: string;
   products: CarouselProductItem[];
+  appearance?: "light" | "flash";
 }
 
 export function ProductCarouselSection({
   title,
   products,
+  appearance = "light",
 }: ProductCarouselSectionProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [isDraggingThumb, setIsDraggingThumb] = useState(false);
-  const [isDraggingContent, setIsDraggingContent] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [initialScrollLeft, setInitialScrollLeft] = useState(0);
-
-  // 1. Cập nhật tiến trình khi cuộn
-  const updateProgress = () => {
-    if (!containerRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = containerRef.current;
-    const maxScroll = scrollWidth - clientWidth;
-    if (maxScroll > 0) {
-      setScrollProgress(scrollLeft / maxScroll);
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const card = element.querySelector<HTMLElement>("[data-carousel-card]");
+    const step = card ? card.offsetWidth + 24 : element.clientWidth * 0.8;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      element.scrollBy({ left: step, behavior: "smooth" });
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      element.scrollBy({ left: -step, behavior: "smooth" });
     }
   };
 
-  // 2. Tính toán vị trí khi bấm hoặc kéo thanh ray
-  const handleTrackMove = (clientX: number) => {
-    if (!trackRef.current || !containerRef.current) return;
-    const rect = trackRef.current.getBoundingClientRect();
-    const trackWidth = rect.width;
-    const thumbWidth = trackWidth * 0.25;
-
-    const relativeX = clientX - rect.left - thumbWidth / 2;
-    const maxTrackDistance = trackWidth - thumbWidth;
-
-    const clampedX = Math.max(0, Math.min(relativeX, maxTrackDistance));
-    const ratio = clampedX / maxTrackDistance;
-
-    const maxScroll =
-      containerRef.current.scrollWidth - containerRef.current.clientWidth;
-    containerRef.current.scrollLeft = ratio * maxScroll;
-  };
-
-  const handleThumbMouseDown = (e: ReactMouseEvent) => {
-    e.stopPropagation();
-    setIsDraggingThumb(true);
-  };
-
-  const handleTrackClick = (e: ReactMouseEvent) => {
-    handleTrackMove(e.clientX);
-  };
-
-  const handleContentMouseDown = (e: ReactMouseEvent) => {
-    if (!containerRef.current) return;
-    setIsDraggingContent(true);
-    setStartX(e.pageX - containerRef.current.offsetLeft);
-    setInitialScrollLeft(containerRef.current.scrollLeft);
-  };
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (isDraggingThumb) {
-        e.preventDefault();
-        handleTrackMove(e.clientX);
-      } else if (isDraggingContent && containerRef.current) {
-        e.preventDefault();
-        const x = e.pageX - containerRef.current.offsetLeft;
-        const walk = (x - startX) * 1.5;
-        containerRef.current.scrollLeft = initialScrollLeft - walk;
-      }
-    };
-
-    const handleMouseUp = () => {
-      setIsDraggingThumb(false);
-      setIsDraggingContent(false);
-    };
-
-    if (isDraggingThumb || isDraggingContent) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-    }
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [isDraggingThumb, isDraggingContent, startX, initialScrollLeft]);
+  const scrollbar =
+    appearance === "flash"
+      ? "[scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.5)_rgba(255,255,255,0.12)] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/40"
+      : "[scrollbar-width:thin] [scrollbar-color:#9ca3af_#f3f4f6] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-400 hover:[&::-webkit-scrollbar-thumb]:bg-gray-500";
 
   return (
-    <section className="w-full bg-white py-12 select-none">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        {/* Tiêu đề linh hoạt theo prop */}
-        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">
+    <section
+      className={`w-full py-12 ${appearance === "flash" ? "bg-[#0b0b0b]" : "bg-white"}`}
+    >
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
+        <h2
+          className={`mb-8 text-2xl font-extrabold md:text-3xl ${
+            appearance === "flash" ? "text-white" : "text-gray-900"
+          }`}
+        >
           {title}
         </h2>
 
         <div
-          ref={containerRef}
-          onScroll={updateProgress}
-          onMouseDown={handleContentMouseDown}
-          className={`flex gap-6 overflow-x-auto pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-            isDraggingContent ? "cursor-grabbing" : "cursor-grab"
-          }`}
+          ref={scrollRef}
+          tabIndex={0}
+          role="region"
+          aria-label={title}
+          onKeyDown={onKeyDown}
+          className={`flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#003d29] ${scrollbar}`}
         >
           {products.map((product) => (
             <div
               key={product.id}
-              className="min-w-[260px] sm:min-w-[280px] flex-shrink-0"
+              data-carousel-card
+              className="w-[78%] flex-shrink-0 snap-start sm:w-[260px] md:w-[280px]"
             >
-              <ProductCard product={product} />
+              <ProductCard product={product} appearance={appearance} />
             </div>
           ))}
-        </div>
-
-        <div
-          ref={trackRef}
-          onClick={handleTrackClick}
-          className="mt-8 w-full h-[6px] bg-gray-200 rounded-full relative cursor-pointer flex items-center py-2"
-        >
-          <div
-            onMouseDown={handleThumbMouseDown}
-            className={`h-[4px] bg-gray-800 rounded-full absolute cursor-grab active:cursor-grabbing transition-transform ease-out ${
-              isDraggingThumb ? "duration-0 scale-y-125" : "duration-75"
-            }`}
-            style={{
-              width: "25%",
-              left: `${scrollProgress * 75}%`,
-            }}
-          />
         </div>
       </div>
     </section>
