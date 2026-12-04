@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image, { StaticImageData } from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { dedupeImages } from "@/utils/productHelper";
 
 interface ProductGalleryProps {
   activeImage: string | StaticImageData;
@@ -19,12 +20,13 @@ export function ProductGallery({
   outOfStock = false,
   onSelectImage,
 }: ProductGalleryProps) {
-  const images =
+  const images = dedupeImages(
     thumbnails && thumbnails.length > 0
       ? thumbnails
       : activeImage
         ? [activeImage]
-        : [];
+        : [],
+  );
   const activeIndex = Math.max(
     0,
     images.findIndex((img) => img === activeImage),

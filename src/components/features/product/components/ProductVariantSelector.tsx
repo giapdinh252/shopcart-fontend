@@ -1,10 +1,9 @@
 "use client";
 
 import { getColorClass } from "@/utils/colorHelper";
-import {
-  groupVariantsByAttribute,
-  isAttributeValueAvailable,
-  type VariantAttributeConfig,
+import { attributeValues, isValueAvailable } from "@/utils/variant-selection";
+import type {
+  VariantAttributeConfig,
 } from "@/utils/productHelper";
 import type { ProductVariantResponseDto } from "@/app/models/ProductModel";
 
@@ -12,6 +11,7 @@ interface ProductVariantSelectorProps {
   variants: ProductVariantResponseDto[];
   configs: VariantAttributeConfig[];
   selected: Record<string, string>;
+  quantity?: number;
   onSelect: (key: string, value: string) => void;
 }
 
@@ -19,12 +19,16 @@ export function ProductVariantSelector({
   variants,
   configs,
   selected,
+  quantity = 1,
   onSelect,
 }: ProductVariantSelectorProps) {
   if (!variants || variants.length === 0) return null;
   if (!configs || configs.length === 0) return null;
 
-  const grouped = groupVariantsByAttribute(variants);
+  const grouped = attributeValues(variants);
+
+  const isAvailable = (key: string, value: string) =>
+    isValueAvailable(variants, key, value, quantity);
 
   return (
     <div className="space-y-5">
@@ -47,19 +51,15 @@ export function ProductVariantSelector({
             {cfg.type === "color" ? (
               <div className="flex items-center gap-3 flex-wrap">
                 {values.map((value) => {
+                  const available = isAvailable(cfg.key, value);
                   const isSelected = activeValue === value;
-                  const available = isAttributeValueAvailable(
-                    variants,
-                    cfg.key,
-                    value,
-                    selected,
-                  );
                   return (
                     <button
                       key={value}
                       type="button"
                       title={value}
                       aria-label={value}
+                      aria-pressed={isSelected}
                       disabled={!available}
                       onClick={() => onSelect(cfg.key, value)}
                       className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
@@ -78,25 +78,24 @@ export function ProductVariantSelector({
             ) : (
               <div className="flex items-center gap-2.5 flex-wrap">
                 {values.map((value) => {
+                  const available = isAvailable(cfg.key, value);
                   const isSelected = activeValue === value;
-                  const available = isAttributeValueAvailable(
-                    variants,
-                    cfg.key,
-                    value,
-                    selected,
-                  );
+                  const plain = cfg.type === "text";
                   return (
                     <button
                       key={value}
                       type="button"
+                      aria-pressed={isSelected}
                       disabled={!available}
                       onClick={() => onSelect(cfg.key, value)}
-                      className={`min-w-14 px-4 py-2 rounded-xl border text-sm font-semibold transition-all active:scale-95 ${
-                        cfg.type === "box" ? "min-w-12 px-3" : ""
-                      } ${
+                      className={`rounded-xl border text-sm font-semibold transition-all active:scale-95 ${
+                        plain ? "px-2 py-1" : "min-w-14 px-4 py-2"
+                      } ${cfg.type === "box" ? "min-w-12 px-3" : ""} ${
                         isSelected
                           ? "border-[#003d29] bg-[#003d29] text-white shadow-sm"
-                          : "border-gray-300 bg-white text-gray-800 hover:border-gray-900"
+                          : plain
+                            ? "border-transparent bg-transparent text-gray-700 hover:text-gray-900"
+                            : "border-gray-300 bg-white text-gray-800 hover:border-gray-900"
                       } ${
                         !available
                           ? "opacity-40 cursor-not-allowed line-through hover:border-gray-300"

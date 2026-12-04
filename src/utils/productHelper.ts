@@ -7,7 +7,7 @@ export type VariantAttributeKey = string;
 export interface VariantAttributeConfig {
   key: string;
   label: string;
-  type: "color" | "pill" | "box";
+  type: "color" | "pill" | "box" | "text";
 }
 
 const ATTRIBUTE_LABELS: Record<string, string> = {
@@ -33,7 +33,11 @@ export const normalizeAttributeKey = (rawKey: string): string => {
     "bo-nho": "storage",
     bonho: "storage",
     rom: "storage",
+    storge: "storage",
+    storages: "storage",
     "dung-luong": "storage",
+    "dung lượng": "storage",
+    dungluong: "storage",
   };
   const noSpace = k.replace(/[\s_-]+/g, "");
   return aliases[k] || aliases[noSpace] || noSpace;
@@ -55,136 +59,32 @@ export const getAttributeLabel = (key: string): string => {
   return ATTRIBUTE_LABELS[key] || key.charAt(0).toUpperCase() + key.slice(1);
 };
 
-const CATEGORY_ATTRIBUTE_OVERRIDES: Array<{
-  match: string[];
-  attributes: VariantAttributeConfig[];
-}> = [
-  {
-    match: ["dien-thoai", "phone", "smartphone", "mobile", "tablet", "laptop"],
-    attributes: [
-      { key: "color", label: "Màu sắc", type: "color" },
-      { key: "storage", label: "Bộ nhớ", type: "pill" },
-      { key: "ram", label: "RAM", type: "pill" },
-    ],
-  },
-  {
-    match: [
-      "quan-ao",
-      "thoi-trang",
-      "fashion",
-      "clothes",
-      "clothing",
-      "ao-",
-      "giay",
-      "shoe",
-    ],
-    attributes: [
-      { key: "color", label: "Màu sắc", type: "color" },
-      { key: "size", label: "Kích thước", type: "box" },
-    ],
-  },
-];
+const ATTRIBUTE_ORDER = ["color", "size"];
 
 /**
- * Hybrid: ưu tiên config cứng theo category, còn key lạ thì auto thêm dạng pill.
- * Luôn giữ thứ tự: config trước, key động sau.
+ * Derives selector configuration only from the variants a product actually
+ * sells. Display labels come from the shared attribute dictionary; no
+ * category-slug hardcoding here.
  */
 export const getVariantAttributesConfig = (
   variants: ProductVariantResponseDto[] = [],
-  categorySlug?: string,
 ): VariantAttributeConfig[] => {
-  const slug = (categorySlug || "").toLowerCase();
-  const override = CATEGORY_ATTRIBUTE_OVERRIDES.find((c) =>
-    c.match.some((m) => slug.includes(m)),
-  );
-
-  // Mọi key thực tế có trong variants
   const existingKeys = new Set<string>();
-  for (const v of variants) {
-    const normalized = normalizeAttributes(v.variantAttributes || {});
+  for (const variant of variants) {
+    const normalized = normalizeAttributes(variant.variantAttributes || {});
     for (const key of Object.keys(normalized)) existingKeys.add(key);
   }
-
-  if (existingKeys.size === 0) return override?.attributes || [];
-
-  if (!override) {
-    // Auto hoàn toàn: color trước, còn lại pill
-    const sorted = [...existingKeys].sort((a, b) =>
-      a === "color" ? -1 : b === "color" ? 1 : a.localeCompare(b),
-    );
-    return sorted.map((key) => ({
+  const rank = (key: string) => {
+    const index = ATTRIBUTE_ORDER.indexOf(key);
+    return index === -1 ? ATTRIBUTE_ORDER.length : index;
+  };
+  return [...existingKeys]
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+    .map((key) => ({
       key,
       label: getAttributeLabel(key),
       type: key === "color" ? "color" : key === "size" ? "box" : "pill",
     }));
-  }
-
-  const configs: VariantAttributeConfig[] = [];
-  for (const cfg of override.attributes) {
-    if (existingKeys.has(cfg.key)) configs.push(cfg);
-  }
-  for (const key of existingKeys) {
-    if (!configs.some((c) => c.key === key)) {
-      configs.push({
-        key,
-        label: getAttributeLabel(key),
-        type: key === "color" ? "color" : key === "size" ? "box" : "pill",
-      });
-    }
-  }
-  return configs;
-};
-
-/** Gom mọi giá trị unique cho từng attribute key. */
-export const groupVariantsByAttribute = (
-  variants: ProductVariantResponseDto[] = [],
-): Record<string, string[]> => {
-  const grouped: Record<string, Set<string>> = {};
-  for (const v of variants) {
-    const normalized = normalizeAttributes(v.variantAttributes || {});
-    for (const [key, value] of Object.entries(normalized)) {
-      if (!grouped[key]) grouped[key] = new Set();
-      grouped[key].add(value);
-    }
-  }
-  const out: Record<string, string[]> = {};
-  for (const [key, set] of Object.entries(grouped)) out[key] = [...set];
-  return out;
-};
-
-/** Tìm variant khớp hoàn toàn với các thuộc tính đã chọn. */
-export const findMatchingVariant = (
-  variants: ProductVariantResponseDto[] = [],
-  selected: Record<string, string>,
-): ProductVariantResponseDto | null => {
-  const selectedEntries = Object.entries(selected).filter(([, v]) => v);
-  if (selectedEntries.length === 0) return null;
-  for (const v of variants) {
-    const normalized = normalizeAttributes(v.variantAttributes || {});
-    const matched = selectedEntries.every(([k, val]) => normalized[k] === val);
-    if (matched) return v;
-  }
-  return null;
-};
-
-/** Kiểm tra 1 giá trị attribute còn hàng ở ít nhất 1 variant tương thích với selection hiện tại. */
-export const isAttributeValueAvailable = (
-  variants: ProductVariantResponseDto[] = [],
-  key: string,
-  value: string,
-  currentSelected: Record<string, string>,
-): boolean => {
-  const trial = { ...currentSelected, [key]: value };
-  return variants.some((v) => {
-    if ((v.stock ?? 0) <= 0) return false;
-    const normalized = normalizeAttributes(v.variantAttributes || {});
-    // Chỉ xét các key đã chọn (kể cả key đang thử)
-    return Object.entries(trial)
-      .filter(([, val]) => val)
-      .every(
-        ([k, val]) => normalized[k] === undefined || normalized[k] === val,
-      );
-  });
 };
 
 export const getVariantImage = (
@@ -197,17 +97,50 @@ export const getVariantImage = (
   );
 };
 
-/** Gộp ảnh variant đang chọn + ảnh chung, loại trùng. */
+/**
+ * Identity of an image asset: ignores query/hash and trailing slashes so the
+ * same Cloudinary asset with different transforms is only shown once.
+ */
+export const imageIdentity = (src: string): string => {
+  const trimmed = src.trim();
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed, "http://local.invalid");
+    return `${url.host}${url.pathname}`.replace(/\/+$/, "");
+  } catch {
+    return trimmed.split(/[?#]/, 1)[0].replace(/\/+$/, "");
+  }
+};
+
+/** Keeps the first occurrence, preserving order. */
+export function dedupeImages<T extends string | { src: string }>(
+  images: T[] = [],
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const image of images) {
+    const raw = typeof image === "string" ? image : image?.src;
+    const key = imageIdentity(raw ?? "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(image);
+  }
+  return out;
+}
+
+/** Gộp ảnh variant đang chọn + ảnh các variant + ảnh chung, loại trùng. */
 export const buildGalleryImages = (
   productImages: string[] = [],
   thumbnail: string = "",
   activeVariantImage?: string,
+  variantImages: string[] = [],
 ): string[] => {
   const list: string[] = [];
   if (activeVariantImage) list.push(activeVariantImage);
+  for (const img of variantImages) if (img) list.push(img);
   if (thumbnail) list.push(thumbnail);
   for (const img of productImages) if (img) list.push(img);
-  return [...new Set(list)].filter(Boolean);
+  return dedupeImages(list);
 };
 
 // Giữ backward-compat cho các chỗ cũ dùng productOptions (ProductCard, OrderForm cũ)

@@ -17,13 +17,8 @@ import { ProductSpecifications } from "@/components/features/product/components/
 import { ProductReviewsSection } from "@/components/features/product/components/ProductReviewsSection";
 import { ProductVariantSelector } from "@/components/features/product/components/ProductVariantSelector";
 import { useGetDetailProductQuery } from "@/hooks/useProduct";
-import {
-  buildGalleryImages,
-  findMatchingVariant,
-  getVariantAttributesConfig,
-  getVariantImage,
-  normalizeAttributes,
-} from "@/utils/productHelper";
+import { useVariantSelection } from "@/hooks/useVariantSelection";
+import { buildGalleryImages, getVariantImage } from "@/utils/productHelper";
 
 export default function ProductDetailView() {
   const params = useParams();
@@ -42,47 +37,26 @@ export default function ProductDetailView() {
   const variants = useMemo(() => product?.variants || [], [product?.variants]);
 
   // Chọn lẻ từng thuộc tính: { color: "Đen", storage: "256GB", ram: "12GB" }
-  // null = chưa init, {} = user đã xoá chọn
-  const [selectedAttrs, setSelectedAttrs] = useState<Record<
-    string,
-    string
-  > | null>(null);
   const [userSelectedImage, setUserSelectedImage] = useState<string | null>(
     null,
   );
 
-  const attributeConfigs = useMemo(
-    () => getVariantAttributesConfig(variants, product?.category?.slug),
-    [variants, product?.category?.slug],
-  );
+  const {
+    selected: effectiveSelected,
+    variant: matchedVariant,
+    configs: attributeConfigs,
+    select: handleSelectAttr,
+    clear: clearSelection,
+  } = useVariantSelection(variants);
 
-  // Mặc định chọn variant đầu tiên còn hàng (derived, không setState trong effect)
-  const defaultAttrs = useMemo(() => {
-    if (variants.length === 0) return {};
-    const firstInStock =
-      variants.find((v) => (v.stock ?? 0) > 0) || variants[0];
-    return normalizeAttributes(firstInStock?.variantAttributes || {});
-  }, [variants]);
-
-  const effectiveSelected = selectedAttrs ?? defaultAttrs;
-
-  const matchedVariant = useMemo(
-    () => findMatchingVariant(variants, effectiveSelected),
-    [variants, effectiveSelected],
-  );
-
-  const handleSelectAttr = (key: string, value: string) => {
-    setSelectedAttrs((prev) => {
-      const base = prev ?? defaultAttrs;
-      return { ...base, [key]: value };
-    });
-    // Reset ảnh manual khi đổi thuộc tính để ưu tiên ảnh variant mới
+  const selectAttribute = (key: string, value: string) => {
     setUserSelectedImage(null);
+    handleSelectAttr(key, value);
   };
 
-  const clearSelection = () => {
-    setSelectedAttrs({});
+  const resetSelection = () => {
     setUserSelectedImage(null);
+    clearSelection();
   };
 
   if (isLoading)
@@ -91,10 +65,19 @@ export default function ProductDetailView() {
     );
 
   const matchedImage = getVariantImage(matchedVariant, undefined);
+  // Every variant image belongs in the gallery, in-stock ones first, so a
+  // sparse variant such as the red SKU is reachable before it is selected.
+  const variantImages = [...variants]
+    .sort(
+      (a, b) => Number((b.stock ?? 0) > 0) - Number((a.stock ?? 0) > 0),
+    )
+    .map((variant) => getVariantImage(variant, undefined))
+    .filter((image): image is string => !!image);
   const galleryImages = buildGalleryImages(
     product?.images || [],
     product?.thumbnail || "",
     matchedImage || undefined,
+    variantImages,
   );
 
   // Ưu tiên: ảnh user bấm > ảnh variant khớp > thumbnail
@@ -171,7 +154,7 @@ export default function ProductDetailView() {
                   variants={variants}
                   configs={attributeConfigs}
                   selected={effectiveSelected}
-                  onSelect={handleSelectAttr}
+                  onSelect={selectAttribute}
                 />
                 {!matchedVariant &&
                   Object.keys(effectiveSelected).length > 0 && (
@@ -179,7 +162,7 @@ export default function ProductDetailView() {
                       Tổ hợp đã chọn hiện không có hàng.{" "}
                       <button
                         type="button"
-                        onClick={clearSelection}
+                        onClick={resetSelection}
                         className="underline hover:text-red-800"
                       >
                         Xóa lựa chọn
