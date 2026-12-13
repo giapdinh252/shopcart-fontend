@@ -1,4 +1,24 @@
-export type PaymentMethod = "cod" | "vnpay" | "momo" | "card";
+export type PaymentMethod = "COD" | "BANK_TRANSFER_SIM" | "MOMO";
+
+export const paymentMethodLabels: Record<PaymentMethod, string> = {
+  COD: "Thanh toán khi nhận hàng (COD)",
+  BANK_TRANSFER_SIM: "Chuyển khoản mô phỏng",
+  MOMO: "MoMo sandbox",
+};
+
+export interface OrderPayment {
+  method: PaymentMethod;
+  status: "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
+  amount: number;
+  reference: string;
+  expiresAt: string | null;
+  canStart: boolean;
+  gatewayResultCode: number | null;
+  hasLateReceipt?: boolean;
+  hasAdditionalReceipt?: boolean;
+  transactionId?: string | null;
+  orderStatus: OrderStatus;
+}
 
 /** Chuẩn địa chỉ VN, khớp CreateAddressDto backend */
 export interface ShippingAddressVN {
@@ -40,7 +60,6 @@ export interface CreateOrderPayload extends OrderQuotePayload {
   shippingAddress: ShippingAddressVN;
   note?: string;
   expectedTotalAmount?: number;
-  /** Chỉ lưu ở frontend/note — backend CreateOrderDto hiện chưa có field này */
   paymentMethod?: PaymentMethod;
 }
 
@@ -57,6 +76,8 @@ export interface OrderItemResponse {
 export type OrderStatus =
   | "PENDING"
   | "CONFIRMED"
+  | "PROCESSING"
+  | "SHIPPED"
   | "SHIPPING"
   | "DELIVERED"
   | "CANCELLED";
@@ -66,6 +87,7 @@ export interface OrderResponse {
   orderCode: string;
   userId: string;
   status: OrderStatus;
+  paymentMethod?: PaymentMethod | null;
   subTotal: string | number;
   shippingFee: string | number;
   discountAmount: string | number;

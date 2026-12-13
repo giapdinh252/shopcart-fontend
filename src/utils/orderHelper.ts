@@ -8,6 +8,8 @@ const STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
   PENDING: { label: "Chờ xác nhận", tone: "bg-amber-100 text-amber-800" },
   CONFIRMED: { label: "Đã xác nhận", tone: "bg-blue-100 text-blue-800" },
   SHIPPING: { label: "Đang giao", tone: "bg-purple-100 text-purple-800" },
+  SHIPPED: { label: "Đang giao", tone: "bg-purple-100 text-purple-800" },
+  PROCESSING: { label: "Đang xử lý", tone: "bg-blue-100 text-blue-800" },
   DELIVERED: { label: "Đã giao", tone: "bg-green-100 text-green-800" },
   CANCELLED: { label: "Đã hủy", tone: "bg-gray-200 text-gray-600" },
 };
