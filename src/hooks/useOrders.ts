@@ -29,14 +29,6 @@ function unwrapOrder(raw: unknown): OrderResponse {
   return raw as OrderResponse;
 }
 
-function buildPaymentNote(note: string | undefined, paymentMethod: CreateOrderPayload["paymentMethod"]): string | undefined {
-  // Nợ backend: CreateOrderDto chưa có paymentMethod nên gửi kèm trong note.
-  // Giữ đúng hành vi cũ: chỉ sinh "payment:..." khi note == null/undefined.
-  return (
-    note ?? (paymentMethod && paymentMethod !== "cod" ? `payment:${paymentMethod}` : undefined)
-  );
-}
-
 function normalizeMyOrders(
   body: unknown,
   fallbackPage: number,
@@ -120,13 +112,10 @@ export function useCreateOrder() {
   return useSessionMutation(
     API_ENDPOINTS.ORDERS.CREATE,
     async (key, arg: CreateOrderPayload & { idempotencyKey?: string }, expected) => {
-      const { paymentMethod, idempotencyKey, ...dto } = arg;
+      const { idempotencyKey, ...dto } = arg;
       const config = sessionConfig(expected);
       if (idempotencyKey) config.headers["Idempotency-Key"] = idempotencyKey;
-      const res = await api.post(key, {
-        ...dto,
-        note: buildPaymentNote(dto.note, paymentMethod),
-      }, config);
+      const res = await api.post(key, dto, config);
       return unwrapOrder(res.data);
     },
   );

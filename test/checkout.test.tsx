@@ -5,7 +5,7 @@ import SessionProvider from "@/components/common/SessionProvider";
 import api from "@/lib/axios";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { buyNowHref } from "@/utils/buy-now";
-import type { CreateOrderPayload, OrderQuotePayload } from "@/app/models/OrderModel";
+import type { CreateOrderPayload, OrderQuotePayload, PaymentMethod } from "@/app/models/OrderModel";
 import { deferred, reply, resetAuth, userA } from "./helpers";
 
 const navigation = vi.hoisted(() => ({ search: "", push: vi.fn() }));
@@ -51,6 +51,7 @@ describe("F3-03 checkout with real data hooks", () => {
   let clearCount: number;
   let directImage: string | null;
   let productThumbnail: string | null;
+  let paymentMethods: PaymentMethod[];
 
   beforeEach(async () => {
     await resetAuth();
@@ -62,7 +63,9 @@ describe("F3-03 checkout with real data hooks", () => {
     clearCount = 0;
     directImage = "/selected-variant.webp";
     productThumbnail = "/product-thumbnail.webp";
+    paymentMethods = ["COD"];
     api.defaults.adapter = async (config) => {
+      if (config.url === "/payments/methods") return reply(config, { data: paymentMethods });
       if (config.url === "/orders/quote") {
         const body = JSON.parse(config.data) as OrderQuotePayload;
         quotes.push(body);
@@ -88,6 +91,18 @@ describe("F3-03 checkout with real data hooks", () => {
       if (config.url?.startsWith("/product-variants")) return reply(config, { data: {} });
       return reply(config, { data: [] });
     };
+  });
+
+  it("sends the enabled simulated transfer as a typed method without changing the note", async () => {
+    paymentMethods = ["COD", "BANK_TRANSFER_SIM"];
+    showCheckout();
+    await readyToOrder();
+    fireEvent.click(await screen.findByRole("radio", { name: "Chuyển khoản mô phỏng" }));
+    expect(screen.getByText("Mô phỏng – không chuyển tiền thật")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "MoMo sandbox" })).toBeNull();
+    fireEvent.click(orderButton());
+    await waitFor(() => expect(orders[0].body.paymentMethod).toBe("BANK_TRANSFER_SIM"));
+    expect(orders[0].body.note).toBeUndefined();
   });
 
   it("loads the selected variant image from a fresh Buy Now URL and falls back if it fails", async () => {

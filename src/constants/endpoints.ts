@@ -48,6 +48,9 @@ export const API_ENDPOINTS = {
     DETAIL: (id: string) => `/product-variants/${id}`,
   },
   PAYMENTS: {
+    METHODS: "/payments/methods",
+    ORDER: (id: string) => `/payments/orders/${id}`,
+    MOMO: (id: string) => `/payments/orders/${id}/momo`,
     DETAIL: (id: string) => `/payments/${id}`,
   },
 };

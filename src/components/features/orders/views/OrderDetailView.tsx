@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getOrderApiErrorMessage,
   useCancelOrder,
@@ -15,12 +15,30 @@ import { OrderShippingSection } from "../components/OrderShippingSection";
 import { CancelOrderButton } from "../components/CancelOrderButton";
 import { OrdersBreadcrumb } from "../components/OrdersBreadcrumb";
 import { OrderDetailSkeleton } from "../skeletons/OrderDetailSkeleton";
+import { useOrderPayment } from "@/hooks/usePayments";
+import { OrderPaymentSection } from "../components/OrderPaymentSection";
 
 export default function OrderDetailView() {
   const params = useParams();
   const router = useRouter();
   const id = typeof params?.id === "string" ? params.id : "";
   const { data: order, isLoading, error, mutate } = useOrderDetail(id || null);
+  const {
+    data: payment,
+    error: paymentError,
+    mutate: refreshPayment,
+  } = useOrderPayment(order?.paymentMethod ? id : null);
+  // Payment polling is a signal to reload the authoritative order, not a
+  // second source of truth for its status after payment polling has stopped.
+  const paymentOrderStatus = payment?.orderStatus;
+  useEffect(() => {
+    if (paymentOrderStatus && paymentOrderStatus !== "PENDING") {
+      void mutate().catch(() => undefined);
+    }
+  }, [paymentOrderStatus, mutate]);
+  const refresh = () => {
+    void Promise.allSettled([mutate(), refreshPayment()]);
+  };
   const { trigger: cancel, isMutating } = useCancelOrder();
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -28,12 +46,16 @@ export default function OrderDetailView() {
     if (!id) return;
     setMsg(null);
     try {
-      await cancel(id);
-      await mutate();
+      const cancelled = await cancel(id);
+      await mutate(cancelled, { revalidate: false });
+      void refreshPayment().catch(() => undefined);
       setMsg("Đã hủy đơn hàng.");
     } catch (e: unknown) {
       setMsg(
-        getOrderApiErrorMessage(e, "Hủy đơn thất bại (chỉ hủy được đơn PENDING)."),
+        getOrderApiErrorMessage(
+          e,
+          "Hủy đơn thất bại (chỉ hủy được đơn PENDING).",
+        ),
       );
     }
   };
@@ -53,7 +75,7 @@ export default function OrderDetailView() {
 
         {isLoading ? (
           <OrderDetailSkeleton />
-        ) : error || !order ? (
+        ) : !order ? (
           <div className="bg-white rounded-3xl p-10 text-center space-y-3">
             <p className="font-bold">Không tìm thấy đơn hàng</p>
             <button
@@ -65,22 +87,48 @@ export default function OrderDetailView() {
           </div>
         ) : (
           <>
+            {error ? (
+              <p role="alert">
+                Không cập nhật được trạng thái đơn. Đang hiển thị dữ liệu đã tải.{' '}
+                <button type="button" onClick={refresh} className="underline">Thử lại</button>
+              </p>
+            ) : null}
             <div className="bg-white border rounded-3xl p-6 space-y-2">
               <div className="flex justify-between">
                 <h1 className="text-xl font-extrabold">{order.orderCode}</h1>
-                <OrderStatusBadge status={order.status} />
+                {order.status === "PENDING" && order.paymentMethod === "MOMO" && payment?.status !== "SUCCESS" ? (
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Chờ thanh toán</span>
+                ) : <OrderStatusBadge
+                  status={order.status}
+                />}
               </div>
               <p className="text-xs text-gray-500">
                 Đặt lúc {formatDateVI(order.createdAt)}
               </p>
               {msg ? <p className="text-sm text-gray-700">{msg}</p> : null}
-              <CancelOrderButton
-                status={order.status}
-                isMutating={isMutating}
-                onConfirm={onCancel}
+              {payment?.status !== "SUCCESS" && (order.paymentMethod !== "MOMO" || !payment || paymentError) ? (
+                <CancelOrderButton
+                  status={order.status}
+                  isMutating={isMutating}
+                  onConfirm={onCancel}
+                />
+              ) : null}
+            {paymentError ? (
+              <p role="alert">
+                Không tải được trạng thái thanh toán.{" "}
+                <button type="button" onClick={refresh} className="underline">
+                  Thử lại
+                </button>
+              </p>
+            ) : payment ? (
+              <OrderPaymentSection
+                orderId={id}
+                payment={{ ...payment, canStart: payment.canStart && order.status === "PENDING" }}
+                refresh={refresh}
+                cancelAction={payment.method === "MOMO" ? <CancelOrderButton status={order.status} isMutating={isMutating} onConfirm={onCancel} /> : undefined}
               />
+            ) : null}
             </div>
-
             <OrderItemsSection order={order} />
             <OrderShippingSection order={order} />
           </>

@@ -10,7 +10,8 @@ import { useAddAddress, useProfile } from "@/hooks/useProfile";
 import { useProductVariant } from "@/hooks/useProduct";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useAuthModalStore } from "@/stores/useAuthModalStore";
-import type { CreateOrderPayload } from "@/app/models/OrderModel";
+import { paymentMethodLabels, type PaymentMethod, type CreateOrderPayload } from "@/app/models/OrderModel";
+import { usePaymentMethods } from "@/hooks/usePayments";
 import { createSessionId } from "@/lib/session-id";
 import { readBuyNow } from "@/utils/buy-now";
 import { getVariantImage } from "@/utils/productHelper";
@@ -46,6 +47,10 @@ export default function CheckoutView() {
   const [formError, setFormError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const [pending, setPending] = useState<Attempt | null>(null);
+  const [chosenMethod, setChosenMethod] = useState<PaymentMethod>("COD");
+  const { data: enabledMethods, error: methodsError } = usePaymentMethods();
+  const paymentMethods: PaymentMethod[] = !methodsError && enabledMethods?.includes("COD") ? enabledMethods : ["COD"];
+  const methodUnavailable = !paymentMethods.includes(chosenMethod);
   const submitting = useRef(false);
 
   const items = fromCart
@@ -114,7 +119,7 @@ export default function CheckoutView() {
     setFormError(null);
     let attempt = pending;
     if (!attempt) {
-      if (!readyQuote || couponEdited || cartUnavailable) return;
+      if (!readyQuote || couponEdited || cartUnavailable || methodUnavailable) return;
       const shippingAddress = {
         receiverName: form.receiverName.trim(),
         phoneNumber: form.phoneNumber.trim(),
@@ -135,6 +140,7 @@ export default function CheckoutView() {
           items,
           couponCode: readyQuote.couponCode ?? undefined,
           expectedTotalAmount: readyQuote.totalAmount,
+          paymentMethod: chosenMethod,
           shippingAddress,
           note: form.note.trim() || undefined,
         },
@@ -360,10 +366,17 @@ export default function CheckoutView() {
               ) : null}
             </fieldset>
 
-            <div className="space-y-3">
-              <h3 className="font-extrabold">Phương thức thanh toán</h3>
-              <p className="text-sm font-semibold">Thanh toán khi nhận hàng (COD)</p>
-            </div>
+            <fieldset className="space-y-3" disabled={locked}>
+              <legend className="font-extrabold">Phương thức thanh toán</legend>
+              {paymentMethods.map((method) => (
+                <label key={method} className="flex items-center gap-2 text-sm font-semibold">
+                  <input type="radio" name="payment-method" checked={chosenMethod === method} onChange={() => setChosenMethod(method)} />
+                  {paymentMethodLabels[method]}
+                </label>
+              ))}
+              {methodUnavailable ? <p role="alert">Phương thức đã chọn không còn khả dụng. Vui lòng chọn lại.</p> : null}
+              {chosenMethod === "BANK_TRANSFER_SIM" && !methodUnavailable ? <p className="text-sm text-amber-800">Mô phỏng – không chuyển tiền thật</p> : null}
+            </fieldset>
 
             <div className="space-y-2 text-sm border-t pt-4">
               <div className="flex justify-between">
@@ -395,7 +408,7 @@ export default function CheckoutView() {
 
             <button
               onClick={submit}
-              disabled={placing || (!pending && (!readyQuote || couponEdited || cartUnavailable))}
+              disabled={placing || (!pending && (!readyQuote || couponEdited || cartUnavailable || methodUnavailable))}
               className="w-full bg-[#003d29] text-white font-bold py-4 rounded-full text-sm disabled:opacity-50"
             >
               {placing ? "Đang đặt hàng..." : pending ? "Thử lại" : readyQuote ? `Đặt hàng • ${formatVND(readyQuote.totalAmount)}` : "Đặt hàng"}
