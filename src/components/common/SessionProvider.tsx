@@ -10,15 +10,24 @@ import { useAuthStore } from "@/stores/useAuthStore";
 function SessionCache({ children }: { children: React.ReactNode }) {
   const cache = useMemo(() => new Map<string, State<unknown, unknown>>(), []);
   useEffect(() => () => cache.clear(), [cache]);
-  return <SWRConfig value={{ ...swrConfig, provider: () => cache }}>{children}</SWRConfig>;
+  return (
+    <SWRConfig value={{ ...swrConfig, provider: () => cache }}>
+      {children}
+    </SWRConfig>
+  );
 }
 
-export default function SessionProvider({ children }: { children: React.ReactNode }) {
+export default function SessionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const sessionId = useAuthStore((state) => state.sessionId);
   useEffect(() => {
     void useAuthStore.getState().hydrate();
     const sync = (event: StorageEvent) => {
-      if (event.key === SESSION_STORAGE_KEY || event.key === null) useAuthStore.getState().syncFromStorage();
+      if (event.key === SESSION_STORAGE_KEY || event.key === null)
+        useAuthStore.getState().syncFromStorage();
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
