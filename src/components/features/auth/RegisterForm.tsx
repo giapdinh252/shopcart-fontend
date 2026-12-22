@@ -6,6 +6,7 @@ import { useAuthMutations } from "@/hooks/useAuth";
 import { useCountdown } from "@/hooks/useCountdown";
 import OtpInput from "./OtpInput";
 import { beginGoogleSignIn } from "@/lib/google-auth";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 interface RegisterFormProps {
   onSuccess?: () => void;
@@ -22,19 +23,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // >=8 ký tự, gồm chữ hoa + chữ thường + số
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
-function getErrorMessage(error: unknown, fallback: string) {
-  if (typeof error === "object" && error !== null) {
-    const err = error as {
-      response?: { data?: { message?: string | string[] } };
-      message?: string;
-    };
-    const msg = err.response?.data?.message;
-    if (Array.isArray(msg)) return msg.join(", ");
-    if (typeof msg === "string" && msg) return msg;
-    if (err.message && !err.message.startsWith("SWRMutation"))
-      return err.message;
-  }
-  return fallback;
+function registrationError(error: unknown, fallback: string) {
+  const localMessage = error instanceof Error && !error.message.startsWith("SWRMutation")
+    ? error.message : undefined;
+  return authErrorMessage(error, localMessage || fallback);
 }
 
 const STEP_LABELS = ["Email", "Xác thực OTP", "Thông tin"];
@@ -95,7 +87,7 @@ export default function RegisterForm({
       setInfo(`Đã gửi mã xác thực tới ${normalizedEmail}.`);
     } catch (err) {
       setError(
-        getErrorMessage(err, "Không gửi được mã xác thực. Vui lòng thử lại."),
+        registrationError(err, "Không gửi được mã xác thực. Vui lòng thử lại."),
       );
     }
   };
@@ -111,7 +103,7 @@ export default function RegisterForm({
       setInfo("Đã gửi lại mã xác thực.");
     } catch (err) {
       setError(
-        getErrorMessage(err, "Không gửi lại được mã. Vui lòng thử lại."),
+        registrationError(err, "Không gửi lại được mã. Vui lòng thử lại."),
       );
     }
   };
@@ -135,7 +127,7 @@ export default function RegisterForm({
     } catch (err) {
       setVerifyAttempts((prev) => prev + 1);
       setOtp("");
-      setError(getErrorMessage(err, "Mã OTP không đúng hoặc đã hết hạn."));
+      setError(registrationError(err, "Mã OTP không đúng hoặc đã hết hạn."));
     }
   };
 
@@ -198,7 +190,7 @@ export default function RegisterForm({
         }
       }
     } catch (err) {
-      setError(getErrorMessage(err, "Đăng ký thất bại. Vui lòng thử lại."));
+      setError(registrationError(err, "Đăng ký thất bại. Vui lòng thử lại."));
     }
   };
 

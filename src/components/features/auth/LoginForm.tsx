@@ -8,18 +8,7 @@ import { beginGoogleSignIn } from "@/lib/google-auth";
 import { useAuthModalStore } from "@/stores/useAuthModalStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 
-function getErrorMessage(error: unknown, fallback: string) {
-  if (typeof error === "object" && error !== null) {
-    const err = error as {
-      response?: { data?: { message?: string | string[] } };
-      message?: string;
-    };
-    const msg = err.response?.data?.message;
-    if (Array.isArray(msg)) return msg.join(", ");
-    if (typeof msg === "string" && msg) return msg;
-  }
-  return fallback;
-}
+import { authErrorMessage } from "@/lib/auth-errors";
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -70,7 +59,7 @@ export default function LoginForm({
       }
     } catch (err) {
       if (!obsolete)
-        setError(getErrorMessage(err, "Email hoặc mật khẩu không chính xác."));
+        setError(authErrorMessage(err, "Email hoặc mật khẩu không chính xác."));
     } finally {
       unsubscribe();
     }

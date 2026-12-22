@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LoginForm from "@/components/features/auth/LoginForm";
+import RegisterForm from "@/components/features/auth/RegisterForm";
 import SessionProvider from "@/components/common/SessionProvider";
 import api from "@/lib/axios";
 import { authTransport } from "@/lib/refresh-session";
@@ -23,6 +24,33 @@ describe("Login form session behavior", () => {
     fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "test-only-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
   }
+
+  it.each(["login", "register"])("displays API validation messages in %s", async (form) => {
+    api.defaults.adapter = async config => reply(config, { message: ["Lỗi A", "Lỗi B"] }, 400);
+    render(form === "login" ? <LoginForm /> : <RegisterForm />);
+    if (form === "login") submit();
+    else {
+      fireEvent.change(screen.getByPlaceholderText("name@example.com"), { target: { value: "a@example.test" } });
+      fireEvent.click(screen.getByRole("button", { name: "Gửi mã xác thực" }));
+    }
+    await screen.findByText("Lỗi A, Lỗi B");
+    expect(navigation.push).not.toHaveBeenCalled();
+  });
+
+  it("uses the login fallback on a network failure", async () => {
+    api.defaults.adapter = async () => { throw new Error("Network Error"); };
+    render(<LoginForm />);
+    submit();
+    await screen.findByText("Email hoặc mật khẩu không chính xác.");
+  });
+
+  it("keeps internal SWR errors out of the registration form", async () => {
+    api.defaults.adapter = async () => { throw new Error("SWRMutation failed"); };
+    render(<RegisterForm />);
+    fireEvent.change(screen.getByPlaceholderText("name@example.com"), { target: { value: "a@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi mã xác thực" }));
+    await screen.findByText("Không gửi được mã xác thực. Vui lòng thử lại.");
+  });
 
   it("wrong credentials show an error without refresh, logout or redirect", async () => {
     await useAuthStore.getState().setAuth("access-a", userA, "refresh-a");
