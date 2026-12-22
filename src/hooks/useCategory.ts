@@ -2,7 +2,7 @@ import useSWR from "swr";
 import api from "@/lib/axios";
 import type { CategoryResponseDto } from "@/app/models/ProductModel";
 
-const GET_CATEGORIES_KEY = "/categories";
+import { API_ENDPOINTS } from "@/constants/endpoints";
 
 type CategoriesPayload =
   | CategoryResponseDto[]
@@ -23,7 +23,7 @@ const normalizeCategories = (payload: unknown): CategoryResponseDto[] => {
 
 export const useGetCategoriesQuery = () => {
   return useSWR(
-    [GET_CATEGORIES_KEY],
+    [API_ENDPOINTS.CATEGORIES.LIST],
     async ([key]) => {
       const response = await api.get<CategoriesPayload>(key);
       return normalizeCategories(response?.data);

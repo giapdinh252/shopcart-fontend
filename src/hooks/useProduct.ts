@@ -7,52 +7,36 @@ import {
   GetProductDetailResponse,
   GetProductsQueryParams,
   GetProductsWireResponse,
-  ProductResponseDto,
-  ProductVariantResponseDto,
 } from "@/app/models/ProductModel";
-
-type VariantDetail = ProductVariantResponseDto & {
-  product?: Pick<ProductResponseDto, "name" | "slug" | "thumbnail">;
-};
+import { fetchVariant } from "@/app/models/product-variant";
 
 export function useProductVariant(variantId: string | undefined) {
   return useSWR(
     variantId ? API_ENDPOINTS.VARIANTS.DETAIL(variantId) : null,
-    async (url: string) => {
-      const { data } = await api.get<{ data: VariantDetail }>(url);
-      return data.data;
-    },
+    fetchVariant,
     { shouldRetryOnError: false },
   );
 }
 
-const Get_Product_KEY = "/products/best-deals";
+async function fetchProductPage([url, params]: readonly [string, GetProductsQueryParams]) {
+  const response = await api.get<GetProductsWireResponse>(url, { params });
+  return readPage(response.data);
+}
 
 export const useGetBestDealsQuery = (input: BestDealsInput) => {
   return useSWR(
-    [Get_Product_KEY, input],
-    async ([key, input]) => {
-      const response = await api.get<GetProductsWireResponse>(key, {
-        params: input,
-      });
-      return readPage(response.data);
-    },
+    [API_ENDPOINTS.PRODUCTS.BEST_DEALS, input] as const,
+    fetchProductPage,
     { keepPreviousData: true },
   );
 };
-const Get_Product_KEYT = "/products";
+
 export const useGetDetailProductQuery = (slugOrId: string) => {
   return useSWR(
-    slugOrId ? [Get_Product_KEYT, slugOrId] : null,
-    async ([key, slugOrId]) => {
-      const response = await api.get<GetProductDetailResponse>(
-        `${key}/${slugOrId}`,
-      );
-
-      if (response && response.data) {
-        return response.data;
-      }
-      return undefined;
+    slugOrId ? [API_ENDPOINTS.PRODUCTS.LIST, slugOrId] : null,
+    async ([, id]) => {
+      const response = await api.get<GetProductDetailResponse>(API_ENDPOINTS.PRODUCTS.DETAIL(id));
+      return response.data;
     },
     { keepPreviousData: false },
   );
@@ -63,17 +47,8 @@ export const useGetProductsQuery = (input: GetProductsQueryParams | null) => {
     ([, value]) => value !== undefined && value !== null && value !== "",
   ));
   return useSWR(
-    params ? [API_ENDPOINTS.PRODUCTS.LIST, params] : null,
-    async ([key, params]) => {
-      const response = await api.get<GetProductsWireResponse>(key, {
-        params,
-      });
-      return readPage(response.data);
-    },
-    {
-      // Keep the previous page visible while the new page/filter request runs.
-      // The clamp effect checks isValidating before using totalPages.
-      keepPreviousData: true,
-    },
+    params ? [API_ENDPOINTS.PRODUCTS.LIST, params] as const : null,
+    fetchProductPage,
+    { keepPreviousData: true },
   );
 };

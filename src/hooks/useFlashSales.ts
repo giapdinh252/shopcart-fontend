@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import api from "@/lib/axios";
+import { API_ENDPOINTS } from "@/constants/endpoints";
 import { flashSaleProducts, type FlashSaleResponse } from "@/app/models/FlashSaleModel";
 
 export function useActiveFlashSales() {
   const [expiryTime, setExpiryTime] = useState(0);
   const { data, mutate } = useSWR(
-    "/flash-sales/active",
+    API_ENDPOINTS.FLASH_SALES.ACTIVE,
     async (url: string) => {
       const res = await api.get<{ data?: FlashSaleResponse[] }>(url);
       return {

@@ -101,6 +101,10 @@ export interface ProductVariantResponseDto {
   variantAttributes: VariantAttributes;
 }
 
+export interface VariantDetail extends ProductVariantResponseDto {
+  product?: { id: string; name: string; slug: string; thumbnail?: string };
+}
+
 export interface ProductResponseDto {
   id: string;
   categoryId: string;

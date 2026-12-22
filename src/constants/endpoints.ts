@@ -1,8 +1,11 @@
 export const API_ENDPOINTS = {
   PRODUCTS: {
     LIST: "/products",
+    BEST_DEALS: "/products/best-deals",
     DETAIL: (slug: string) => `/products/${slug}`,
   },
+  CATEGORIES: { LIST: "/categories" },
+  FLASH_SALES: { ACTIVE: "/flash-sales/active" },
   AUTH: {
     LOGIN: "/auth/login",
     REGISTER: "/auth/register",
