@@ -24,13 +24,6 @@ export function canCancelOrder(status: OrderStatus | undefined): boolean {
   return status === "PENDING";
 }
 
-export function calcLineTotal(
-  price: string | number,
-  quantity: number,
-): number {
-  return (Number(price) || 0) * (Number(quantity) || 0);
-}
-
 type FlexibleAddress = ShippingAddressVN & Record<string, unknown>;
 
 function readStringField(

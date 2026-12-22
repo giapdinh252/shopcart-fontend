@@ -93,6 +93,22 @@ describe("F3-03 checkout with real data hooks", () => {
     };
   });
 
+  it("shows a placeholder until the server quotes a zero subtotal", async () => {
+    const adapter = api.defaults.adapter;
+    if (typeof adapter !== "function") throw new Error("Missing checkout adapter");
+    const pending = deferred<void>();
+    api.defaults.adapter = async config => {
+      if (config.url !== "/orders/quote") return adapter(config);
+      await pending.promise;
+      return reply(config, quoteBody(JSON.parse(config.data), 0));
+    };
+    showCheckout();
+    const subtotal = (await screen.findByText("Tạm tính")).nextElementSibling;
+    expect(subtotal?.textContent).toBe("—");
+    pending.resolve();
+    await waitFor(() => expect(subtotal?.textContent).toMatch(/^0\s₫$/));
+  });
+
   it("sends the enabled simulated transfer as a typed method without changing the note", async () => {
     paymentMethods = ["COD", "BANK_TRANSFER_SIM"];
     showCheckout();

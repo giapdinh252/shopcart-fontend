@@ -1,13 +1,11 @@
-import type { ProductVariantResponseDto } from "./ProductModel";
+import type { VariantDetail } from "./ProductModel";
 
 export interface CartItemDto {
   id: string;
   cartId?: string;
   variantId: string;
   quantity: number;
-  variant?: ProductVariantResponseDto & {
-    product?: { id: string; name: string; slug: string; thumbnail?: string };
-  };
+  variant?: VariantDetail;
 }
 
 export interface CartDto {
@@ -19,7 +17,8 @@ export interface CartDto {
 export interface EnrichedCartItem extends CartItemDto {
   name: string;
   image: string;
-  price: number;
+  price: number | undefined;
+  lineTotal: number | undefined;
   originalPrice?: number;
   sku: string;
   stock: number;

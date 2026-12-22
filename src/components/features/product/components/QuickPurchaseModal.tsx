@@ -12,11 +12,7 @@ import { ProductVariantSelector } from "./ProductVariantSelector";
 import { buyNowHref } from "@/utils/buy-now";
 import type { IProductItem } from "@/app/models/ProductModel";
 
-const formatVND = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 2,
-}).format;
+import { calcLineTotal, formatVND, parseAmount } from "@/utils/format";
 
 export function QuickPurchaseModal({
   product,
@@ -59,9 +55,9 @@ export function QuickPurchaseModal({
   const maxQty = Math.max(1, variant?.stock ?? 1);
   const setQty = (next: number) =>
     setQuantity(Math.min(maxQty, Math.max(1, next)));
-  const price = quotedLine?.price ?? Number(variant?.price ?? 0);
-  const regularPrice = Number(variant?.price ?? 0);
-  const showStrike = !!quotedLine && price < regularPrice;
+  const regularPrice = parseAmount(variant?.price);
+  const price = quotedLine?.price ?? regularPrice;
+  const showStrike = quotedLine && regularPrice !== undefined && quotedLine.price < regularPrice;
   const busy = pendingVariantId !== null;
 
   const confirm = async (source: HTMLButtonElement) => {
@@ -161,11 +157,11 @@ export function QuickPurchaseModal({
                     {quotedLine ? "Giá sản phẩm đã báo" : "Giá sản phẩm ước tính"}
                   </p>
                   <p className="text-lg font-extrabold text-gray-900">
-                    {formatVND(price * quantity)}
+                    {formatVND(calcLineTotal(price, quantity))}
                   </p>
                   {showStrike ? (
                     <p className="text-xs text-gray-400 line-through">
-                      {formatVND(regularPrice * quantity)}
+                      {formatVND(calcLineTotal(regularPrice, quantity))}
                     </p>
                   ) : null}
                 </div>

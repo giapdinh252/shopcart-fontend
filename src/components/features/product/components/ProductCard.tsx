@@ -16,11 +16,7 @@ import {
 import { VariantPreviewGroups } from "./VariantPreviewGroups";
 import { QuickPurchaseModal } from "./QuickPurchaseModal";
 
-const formatVND = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 2,
-}).format;
+import { formatVND } from "@/utils/format";
 
 export function ProductCard({
   product,
@@ -73,7 +69,7 @@ export function ProductCard({
     !!offer && !!offer.flashSaleItemId && offer.price < offer.regularPrice;
   const image = offer?.image || product.thumbnail;
   const imageOk = image && image !== failedImage;
-  const price = offer?.price ?? Number(product.basePrice);
+  const price = offer?.price ?? product.basePrice;
   const showFrom = !!summary?.hasPriceRange;
   const busy = !!offer && pendingVariantId === offer.variantId;
   const detailHref = `/products/${product.slug}`;

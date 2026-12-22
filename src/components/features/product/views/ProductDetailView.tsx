@@ -19,6 +19,7 @@ import { ProductVariantSelector } from "@/components/features/product/components
 import { useGetDetailProductQuery } from "@/hooks/useProduct";
 import { useVariantSelection } from "@/hooks/useVariantSelection";
 import { buildGalleryImages, getVariantImage } from "@/utils/productHelper";
+import { parseAmount } from "@/utils/format";
 
 export default function ProductDetailView() {
   const params = useParams();
@@ -85,17 +86,16 @@ export default function ProductDetailView() {
     userSelectedImage || matchedImage || product?.thumbnail || "";
 
   // Giá / kho linh hoạt theo variant khớp
-  const currentPrice = Number(matchedVariant?.price || product?.basePrice || 0);
-  const currentOriginalPrice = Number(matchedVariant?.originalPrice || 0);
+  const currentPrice = parseAmount(matchedVariant ? matchedVariant.price : product?.basePrice);
+  const currentOriginalPrice = parseAmount(matchedVariant?.originalPrice);
   const currentStock = matchedVariant?.stock ?? variants?.[0]?.stock ?? 0;
   const currentSku = matchedVariant?.sku || "";
 
-  const discountPercent =
-    currentOriginalPrice > currentPrice
-      ? Math.round(
-          ((currentOriginalPrice - currentPrice) / currentOriginalPrice) * 100,
-        )
-      : 0;
+  const discounted = currentOriginalPrice !== undefined && currentPrice !== undefined
+    && currentOriginalPrice > currentPrice;
+  const discountPercent = discounted
+    ? Math.round(((currentOriginalPrice - currentPrice) / currentOriginalPrice) * 100)
+    : 0;
 
   return (
     <div className="w-full bg-white py-6 md:py-10">
@@ -139,8 +139,8 @@ export default function ProductDetailView() {
               rating={Number(product?.ratingAvg) || 0}
               reviewsCount={product?.reviewCount || 0}
               price={currentPrice}
-              originalPrice={currentOriginalPrice || undefined}
-              brandName={product?.brand?.name}
+              originalPrice={discounted ? currentOriginalPrice : undefined}
+              discountPercent={discountPercent}
               sku={currentSku}
               stock={currentStock}
               selectedSummary={Object.values(effectiveSelected)

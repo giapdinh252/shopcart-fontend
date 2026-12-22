@@ -6,13 +6,7 @@ import {
 } from "@/app/models/OrderModel";
 import { useStartMomo } from "@/hooks/usePayments";
 import { getOrderApiErrorMessage } from "@/hooks/useOrders";
-import { formatDateVI } from "@/utils/format";
-
-const currency = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 2,
-});
+import { formatDateVI, formatVND } from "@/utils/format";
 
 export function OrderPaymentSection({
   orderId,
@@ -77,7 +71,7 @@ export function OrderPaymentSection({
         {payment.hasAdditionalReceipt ? <p className="text-sm text-amber-800">Có giao dịch thanh toán bổ sung cần đối soát; đơn chỉ được xác nhận một lần.</p> : null}
         {payment.transactionId ? <p className="break-all text-sm">Mã giao dịch: <code>{payment.transactionId}</code></p> : null}
         <dl className="space-y-4 text-sm">
-          <div className="flex items-center justify-between gap-4"><dt className="text-gray-500">Số tiền</dt><dd className="font-bold">{currency.format(payment.amount)}</dd></div>
+          <div className="flex items-center justify-between gap-4"><dt className="text-gray-500">Số tiền</dt><dd className="font-bold">{formatVND(payment.amount)}</dd></div>
           {payment.expiresAt && pending ? <div className="flex items-center justify-between gap-4"><dt className="text-gray-500">Hạn thanh toán</dt><dd className="text-right font-bold">{formatDateVI(payment.expiresAt)}</dd></div> : null}
         </dl>
         {pending ? (
@@ -106,7 +100,7 @@ export function OrderPaymentSection({
       <p role="status">{status}</p>
       {payment.hasLateReceipt ? <p>Đã ghi nhận thanh toán đến muộn; đơn không được mở lại và cần đối soát.</p> : null}
       {payment.transactionId ? <p>Mã giao dịch: <code>{payment.transactionId}</code></p> : null}
-      <p>Số tiền: {currency.format(payment.amount)}</p>
+      <p>Số tiền: {formatVND(payment.amount)}</p>
       {payment.method === "BANK_TRANSFER_SIM" ? (
         <p className="break-all">
           Mã tham chiếu test: <code>{payment.reference}</code>

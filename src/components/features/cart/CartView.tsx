@@ -9,13 +9,7 @@ import { useEnrichedCart } from "@/hooks/useEnrichedCart";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useAuthModalStore } from "@/stores/useAuthModalStore";
 
-function formatVND(n: number) {
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(n || 0);
-}
+import { formatVND } from "@/utils/format";
 
 export default function CartView() {
   const router = useRouter();
@@ -151,7 +145,7 @@ export default function CartView() {
                     </div>
                   </div>
                   <div className="text-right font-extrabold text-sm shrink-0">
-                    {formatVND(item.price * item.quantity)}
+                    {formatVND(item.lineTotal)}
                   </div>
                 </div>
               ))}

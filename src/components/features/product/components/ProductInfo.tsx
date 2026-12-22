@@ -1,22 +1,18 @@
 import { Star, StarHalf } from "lucide-react";
+import { formatVND } from "@/utils/format";
 
 interface ProductInfoProps {
   name: string;
   description: string;
   rating: number;
   reviewsCount: number;
-  price: number;
+  price: number | undefined;
+  discountPercent: number;
   originalPrice?: number;
-  brandName?: string;
   sku?: string;
   stock?: number;
   selectedSummary?: string;
 }
-
-const formatVND = (value: number) => {
-  if (!Number.isFinite(value)) return "Liên hệ";
-  return `${Math.round(value).toLocaleString("vi-VN")}₫`;
-};
 
 function RatingStars({ rating }: { rating: number }) {
   const safe = Math.max(0, Math.min(5, Number(rating) || 0));
@@ -49,16 +45,11 @@ export function ProductInfo({
   reviewsCount,
   price,
   originalPrice,
-  brandName,
+  discountPercent,
   sku,
   stock,
   selectedSummary,
 }: ProductInfoProps) {
-  const discount =
-    originalPrice && originalPrice > price
-      ? Math.round(((originalPrice - price) / originalPrice) * 100)
-      : 0;
-
   return (
     <div className="space-y-6">
       <div className="space-y-3">
@@ -97,15 +88,15 @@ export function ProductInfo({
       <div className="space-y-1">
         <div className="flex items-baseline gap-3 flex-wrap">
           <span className="text-2xl md:text-3xl font-bold text-gray-900">
-            {formatVND(price)}
+            {formatVND(price, "Liên hệ")}
           </span>
-          {originalPrice && originalPrice > price && (
+          {originalPrice !== undefined && (
             <>
               <span className="text-base text-gray-400 line-through font-medium">
                 {formatVND(originalPrice)}
               </span>
               <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">
-                -{discount}%
+                -{discountPercent}%
               </span>
             </>
           )}

@@ -17,9 +17,7 @@ import { readBuyNow } from "@/utils/buy-now";
 import { getVariantImage } from "@/utils/productHelper";
 import CheckoutItemImage from "./CheckoutItemImage";
 
-const formatVND = new Intl.NumberFormat("vi-VN", {
-  style: "currency", currency: "VND", maximumFractionDigits: 2,
-}).format;
+import { formatDiscount, formatVND } from "@/utils/format";
 
 type Attempt = {
   request: CreateOrderPayload & { idempotencyKey: string };
@@ -248,7 +246,7 @@ export default function CheckoutView() {
                       </div>
                     </div>
                     <span className="text-sm font-extrabold shrink-0">
-                      {item.total === undefined ? "—" : formatVND(item.total)}
+                      {formatVND(item.total)}
                     </span>
                   </div>
                 ))}
@@ -389,7 +387,7 @@ export default function CheckoutView() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Giảm giá</span>
-                <span className="font-bold text-green-700">{readyQuote ? formatVND(-readyQuote.discountAmount) : "—"}</span>
+                <span className="font-bold text-green-700">{formatDiscount(readyQuote?.discountAmount)}</span>
               </div>
               <div className="flex justify-between text-base font-extrabold">
                 <span>Tổng cộng</span>

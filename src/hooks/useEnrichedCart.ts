@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "@/lib/axios";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import { useCart } from "./useCart";
+import { calcLineTotal, parseAmount } from "@/utils/format";
 import type { EnrichedCartItem } from "@/app/models/CartModel";
-import type { ProductVariantResponseDto } from "@/app/models/ProductModel";
-
-type VariantDetail = ProductVariantResponseDto & {
-  product?: { id: string; name: string; slug: string; thumbnail?: string; basePrice?: string | number };
-};
+import type { VariantDetail } from "@/app/models/ProductModel";
+import { fetchVariant } from "@/app/models/product-variant";
 
 function variantLabel(attrs?: Record<string, unknown>): string {
   if (!attrs) return "";
@@ -40,9 +37,7 @@ export function useEnrichedCart(enabled = true) {
         const results = await Promise.all(
           unique.map(async (id) => {
             try {
-              const res = await api.get(API_ENDPOINTS.VARIANTS.DETAIL(id));
-              const body = res.data as { data?: VariantDetail } & VariantDetail;
-              const v = (body.data ?? body) as VariantDetail;
+              const v = await fetchVariant(API_ENDPOINTS.VARIANTS.DETAIL(id));
               return [id, v] as const;
             } catch {
               return null;
@@ -68,8 +63,8 @@ export function useEnrichedCart(enabled = true) {
 
   const enriched: EnrichedCartItem[] = items.map((item) => {
     const v = details[item.variantId] ?? item.variant;
-    const price = Number(v?.price ?? 0);
-    const originalPrice = v?.originalPrice ? Number(v.originalPrice) : undefined;
+    const price = parseAmount(v?.price);
+    const originalPrice = parseAmount(v?.originalPrice);
     const image =
       (Array.isArray(v?.images) && v.images[0]) ||
       v?.image ||
@@ -78,17 +73,19 @@ export function useEnrichedCart(enabled = true) {
     return {
       ...item,
       name: v?.product?.name ?? v?.sku ?? "Sản phẩm",
-      image: (image as string) || "",
+      image,
       price,
+      lineTotal: calcLineTotal(price, item.quantity),
       originalPrice,
       sku: v?.sku ?? "",
       stock: v?.stock ?? 99,
-      variantLabel: variantLabel(v?.variantAttributes as Record<string, unknown>),
-      variant: v as EnrichedCartItem["variant"],
+      variantLabel: variantLabel(v?.variantAttributes),
+      variant: v,
     };
   });
 
-  const subTotal = enriched.reduce((s, i) => s + i.price * i.quantity, 0);
+  const subTotal = enriched.reduce<number | undefined>((sum, item) =>
+    sum === undefined || item.lineTotal === undefined ? undefined : sum + item.lineTotal, 0);
 
   return { ...cart, enriched, subTotal, loadingDetails };
 }

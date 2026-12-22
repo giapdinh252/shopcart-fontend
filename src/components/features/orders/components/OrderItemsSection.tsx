@@ -1,6 +1,5 @@
 import type { OrderResponse } from "@/app/models/OrderModel";
-import { formatVND } from "@/utils/format";
-import { calcLineTotal } from "@/utils/orderHelper";
+import { calcLineTotal, formatDiscount, formatVND } from "@/utils/format";
 
 export function OrderItemsSection({ order }: { order: OrderResponse }) {
   return (
@@ -30,7 +29,7 @@ export function OrderItemsSection({ order }: { order: OrderResponse }) {
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">Giảm giá</span>
-          <span className="font-bold">-{formatVND(order.discountAmount)}</span>
+          <span className="font-bold">{formatDiscount(order.discountAmount)}</span>
         </div>
         <div className="flex justify-between font-extrabold text-base">
           <span>Tổng</span>
