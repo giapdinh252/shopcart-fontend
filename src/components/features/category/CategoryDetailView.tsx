@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
+import { isAxiosError } from "axios";
+import type { ApiErrorResponse } from "@/app/models/api";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CategoryBanner } from "@/components/category/CategoryBanner";
 import { CategoryFilterBar } from "@/components/category/CategoryFilterBar";
 import { ProductCard } from "@/components/features/product/components/ProductCard";
 import { Pagination } from "@/components/common/Pagination";
 import { useGetProductsQuery } from "@/hooks/useProduct";
-import { resolveCategoryId, useGetCategoriesQuery } from "@/hooks/useCategory";
+import { categoryQuery, useGetCategoriesQuery } from "@/hooks/useCategory";
+import type { GetProductsQueryParams } from "@/app/models/ProductModel";
 
 interface CategoryDetailViewProps {
   slug: string;
@@ -60,17 +63,18 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
 
   const { data: categories } = useGetCategoriesQuery();
   const category = useMemo(
-    () => (categories || []).find((c) => c.slug === slug),
+    () => categories?.find((c) => c.slug === slug || c.id === slug),
     [categories, slug],
   );
 
-  const categoryId = useMemo(
-    () => resolveCategoryId(categories || [], slug),
-    [categories, slug],
-  );
+  const variantColor = searchParams.get("variantColor") || undefined;
+  const variantSize = searchParams.get("variantSize") || undefined;
 
   const queryInput = useMemo(() => {
-    const base: Record<string, unknown> = {
+    const base: GetProductsQueryParams = {
+      ...categoryQuery(slug),
+      variantColor,
+      variantSize,
       page,
       limit: PAGE_SIZE,
     };
@@ -84,21 +88,19 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
       base.sortBy = "createdAt";
       base.sortDesc = true;
     }
-    if (categoryId !== null) base.category = categoryId;
-    else base.categorySlug = slug;
-    return base as Parameters<typeof useGetProductsQuery>[0];
-  }, [categoryId, slug, page, sort]);
+    return base;
+  }, [slug, page, sort, variantColor, variantSize]);
 
-  const { data, isLoading, error } = useGetProductsQuery(queryInput);
+  const { data, isLoading, isValidating, error } = useGetProductsQuery(queryInput);
   const products = data?.data || [];
 
   useEffect(() => {
-    if (isLoading || error || data?.totalPages === undefined) return;
+    if (isLoading || isValidating || error || data?.totalPages === undefined) return;
     const lastPage = Math.max(1, data.totalPages);
     if (page > lastPage) {
       applyQuery({ page: lastPage }, "replace");
     }
-  }, [applyQuery, data?.totalPages, error, isLoading, page]);
+  }, [applyQuery, data?.totalPages, error, isLoading, isValidating, page]);
 
   const title = category?.name || `${prettifySlug(slug)} For You!`;
   const bannerTitle =
@@ -160,7 +162,8 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
                 Không tải được sản phẩm, vui lòng thử lại.
               </p>
               <p className="text-xs text-red-500">
-                {(error as Error)?.message || "Lỗi không xác định"}
+                {(isAxiosError<ApiErrorResponse>(error) && error.response?.data?.message) ||
+                  (error instanceof Error ? error.message : "Lỗi không xác định")}
               </p>
             </div>
           ) : products.length === 0 ? (

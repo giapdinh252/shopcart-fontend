@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import api from "@/lib/axios";
+import { readPage } from "@/app/models/api";
 import { API_ENDPOINTS } from "@/constants/endpoints";
 import {
   BestDealsInput,
@@ -27,11 +28,6 @@ export function useProductVariant(variantId: string | undefined) {
 
 const Get_Product_KEY = "/products/best-deals";
 
-function normalizeProductsResponse(response: GetProductsWireResponse) {
-  const { data, meta, ...flatMeta } = response;
-  return { ...(meta ?? flatMeta), data };
-}
-
 export const useGetBestDealsQuery = (input: BestDealsInput) => {
   return useSWR(
     [Get_Product_KEY, input],
@@ -39,7 +35,7 @@ export const useGetBestDealsQuery = (input: BestDealsInput) => {
       const response = await api.get<GetProductsWireResponse>(key, {
         params: input,
       });
-      return normalizeProductsResponse(response.data);
+      return readPage(response.data);
     },
     { keepPreviousData: true },
   );
@@ -62,22 +58,22 @@ export const useGetDetailProductQuery = (slugOrId: string) => {
   );
 };
 
-const GET_PRODUCTS_KEY = "/products";
-
 export const useGetProductsQuery = (input: GetProductsQueryParams | null) => {
+  const params = input && Object.fromEntries(Object.entries(input).filter(
+    ([, value]) => value !== undefined && value !== null && value !== "",
+  ));
   return useSWR(
-    input ? [GET_PRODUCTS_KEY, input] : null,
-    async ([key, input]) => {
-      const params = Object.fromEntries(
-        Object.entries(input as Record<string, unknown>).filter(
-          ([, v]) => v !== undefined && v !== null && v !== "",
-        ),
-      );
+    params ? [API_ENDPOINTS.PRODUCTS.LIST, params] : null,
+    async ([key, params]) => {
       const response = await api.get<GetProductsWireResponse>(key, {
         params,
       });
-      return normalizeProductsResponse(response.data);
+      return readPage(response.data);
     },
-    { keepPreviousData: true },
+    {
+      // Keep the previous page visible while the new page/filter request runs.
+      // The clamp effect checks isValidating before using totalPages.
+      keepPreviousData: true,
+    },
   );
 };

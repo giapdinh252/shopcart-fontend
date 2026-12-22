@@ -32,17 +32,8 @@ export const useGetCategoriesQuery = () => {
   );
 };
 
-export const resolveCategoryId = (
-  categories: CategoryResponseDto[] = [],
-  slugOrId: string,
-): number | null => {
-  if (!slugOrId) return null;
-  // Slug là số -> dùng trực tiếp làm ID number
-  if (/^\d+$/.test(slugOrId)) return Number(slugOrId);
-  const found = categories.find(
-    (c) => c.slug === slugOrId || String(c.id) === slugOrId,
-  );
-  if (!found) return null;
-  const numericId = Number(found.id);
-  return Number.isFinite(numericId) ? numericId : null;
-};
+export function categoryQuery(slugOrId: string) {
+  return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(slugOrId)
+    ? { category: slugOrId }
+    : { categorySlug: slugOrId };
+}

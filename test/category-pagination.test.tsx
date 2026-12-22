@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CategoryDetailView } from "@/components/features/category/CategoryDetailView";
 import api from "@/lib/axios";
+import { useGetProductsQuery } from "@/hooks/useProduct";
+import { categoryQuery } from "@/hooks/useCategory";
+import { readPage } from "@/app/models/api";
 import { reply } from "./helpers";
 
 const nav = vi.hoisted(() => ({
@@ -88,6 +91,80 @@ describe("Category pagination and URL state", () => {
       sortDesc: false,
       categorySlug: "ao",
     });
+  });
+
+  it("distinguishes UUID and numeric slug without waiting for category metadata", () => {
+    const id = "97069572-e8f5-47ac-a721-c686f3977548";
+    expect(categoryQuery(id)).toEqual({ category: id });
+    expect(categoryQuery("123")).toEqual({ categorySlug: "123" });
+  });
+
+  it("accepts both pagination envelopes including an exactly full last page", () => {
+    const meta = { page: 2, itemsPerPage: 12, totalItems: 24, totalPages: 2, hasPreviousPage: true, hasNextPage: false };
+    const legacy = { data: products, ...meta };
+    expect(readPage({ success: true, meta, data: products })).toEqual(legacy);
+    expect(readPage(legacy)).toEqual(legacy);
+    expect(readPage({ data: products, ...meta, meta: undefined })).toEqual(legacy);
+    expect(readPage({ data: products, ...meta, meta: null })).toEqual(legacy);
+  });
+
+  it("fetches a distinct page when only the available variant filter changes", async () => {
+    const cache = new Map();
+    const view = () => <SWRConfig value={{ provider: () => cache }}><CategoryDetailView slug="ao" /></SWRConfig>;
+    nav.search = "variantColor=red&variantSize=M";
+    const { rerender } = render(view());
+    await waitFor(() => expect(productRequests).toContainEqual(expect.objectContaining({ variantColor: "red", variantSize: "M" })));
+    nav.search = "variantColor=red&variantSize=L";
+    rerender(view());
+    await waitFor(() => expect(productRequests).toContainEqual(expect.objectContaining({ variantColor: "red", variantSize: "L" })));
+  });
+
+  it("keeps the previous page visible while the next page is loading", async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/categories") {
+        return reply(config, { data: [{ id: "uuid-cat", name: "Áo", slug: "ao" }] });
+      }
+      if (config.url === "/products") {
+        const params = (config.params ?? {}) as Record<string, unknown>;
+        const page = Number(params.page ?? 1);
+        productRequests.push(params);
+        if (page === 2) await pending;
+        return reply(config, {
+          success: true,
+          data: page === 1 ? products : products.map((product, index) => ({ ...product, name: `Trang 2 Áo ${index}` })),
+          meta: {
+            page,
+            itemsPerPage: 12,
+            totalItems: 24,
+            totalPages: 2,
+            hasPreviousPage: page > 1,
+            hasNextPage: page < 2,
+          },
+        });
+      }
+      return reply(config, { data: [] });
+    };
+    const cache = new Map();
+    const provider = () => cache;
+    const { result, rerender } = renderHook(
+      ({ page }: { page: number }) => useGetProductsQuery({ page, limit: 12 }),
+      {
+        initialProps: { page: 1 },
+        wrapper: ({ children }) => (
+          <SWRConfig value={{ provider, dedupingInterval: 0 }}>{children}</SWRConfig>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.data?.page).toBe(1));
+    rerender({ page: 2 });
+    await waitFor(() => expect(productRequests.some((params) => params.page === 2)).toBe(true));
+    expect(result.current.data?.page).toBe(1);
+    release();
+    await waitFor(() => expect(result.current.data?.page).toBe(2));
   });
 
   it("pushes a new page while preserving the active sort", async () => {

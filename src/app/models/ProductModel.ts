@@ -1,7 +1,7 @@
 import {
   ApiDataResponsePagedList,
   PaginationInputModel,
-  PaginationResultModel,
+  PagedWireResponse,
   ResultDetailResponse,
 } from "@/app/models/api";
 export interface BestDealsInput {
@@ -13,7 +13,10 @@ export interface GetProductsQueryParams {
   page?: number;
   limit?: number;
   searchText?: string;
-  category?: number | string;
+  category?: string;
+  variantColor?: string;
+  variantSize?: string;
+  filters?: Record<string, string>;
   categorySlug?: string;
   brand?: string;
   minPrice?: number;
@@ -125,9 +128,7 @@ export interface ApiResponse<T> {
 }
 
 export type GetProductsResponse = ApiDataResponsePagedList<IProductItem>;
-export type GetProductsWireResponse = ApiResponse<IProductItem[]> & {
-  meta?: PaginationResultModel;
-} & Partial<PaginationResultModel>;
+export type GetProductsWireResponse = PagedWireResponse<IProductItem>;
 
 export type GetProductDetailResponse = ResultDetailResponse<ProductResponseDto>;
 export type GetProductInput = PaginationInputModel;

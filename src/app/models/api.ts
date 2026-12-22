@@ -5,8 +5,8 @@ export interface PaginationInputModel {
   search?: string;
   page: number;
   limit: number;
-  category?: number;
-  brand?: number;
+  category?: string;
+  brand?: string;
   slug?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -25,9 +25,29 @@ export interface PaginationResultModel {
 }
 export interface ResultDetailResponse<T> {
   data: T;
-  message: string;
+  message?: string;
   success: boolean;
 }
 export interface ApiDataResponsePagedList<T> extends PaginationResultModel {
   data: T[];
+}
+
+export type PagedWireResponse<T> = {
+  data: T[];
+  success?: boolean;
+  meta?: PaginationResultModel | null;
+} & Partial<PaginationResultModel>;
+
+export function readPage<T>(response: PagedWireResponse<T>): ApiDataResponsePagedList<T> {
+  const { data, meta, ...rest } = response;
+  if (meta) return { ...meta, data };
+  return { ...rest, data } as ApiDataResponsePagedList<T>;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+  errors?: string[];
+  code?: string;
+  retryAfter?: number;
 }
