@@ -1,6 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AddressFields, focusMissingAddressField } from "@/components/common/AddressFields";
+import { Button, TextField } from "@/components/common/FormControls";
+import { AsyncMessage } from "@/components/common/AsyncMessage";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEnrichedCart } from "@/hooks/useEnrichedCart";
@@ -50,6 +53,11 @@ export default function CheckoutView() {
   const paymentMethods: PaymentMethod[] = !methodsError && enabledMethods?.includes("COD") ? enabledMethods : ["COD"];
   const methodUnavailable = !paymentMethods.includes(chosenMethod);
   const submitting = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const items = fromCart
     ? cartItems.map(({ variantId, quantity }) => ({ variantId, quantity }))
@@ -93,6 +101,8 @@ export default function CheckoutView() {
     note: "",
   });
 
+  const [showAddressErrors, setShowAddressErrors] = useState(false);
+  const [orderWithAddressWarning, setOrderWithAddressWarning] = useState<string | null>(null);
   const savedAddresses = profile?.addresses ?? [];
 
   const set = (k: keyof typeof form) => (value: string) =>
@@ -126,7 +136,8 @@ export default function CheckoutView() {
         ward: form.ward.trim(),
         detailAddress: form.detailAddress.trim(),
       };
-      if (Object.values(shippingAddress).some((value) => !value)) {
+      if (focusMissingAddressField("checkout", shippingAddress)) {
+        setShowAddressErrors(true);
         setFormError("Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ (tỉnh/thành phố, quận/huyện, phường/xã và địa chỉ chi tiết).");
         return;
       }
@@ -146,11 +157,10 @@ export default function CheckoutView() {
     }
     submitting.current = true;
     setPlacing(true);
+    const sessionId = useAuthStore.getState().sessionId;
+    let orderId: string;
     try {
-      const order = await createOrder(attempt.request);
-      if (attempt.saveAddress) void saveAddress(attempt.request.shippingAddress).catch(() => undefined);
-      if (attempt.fromCart) void clear().catch(() => undefined);
-      router.push(`/orders/${order.id}`);
+      orderId = (await createOrder(attempt.request)).id;
     } catch (error: unknown) {
       const response = (error as { response?: { status?: number; data?: { code?: string } } })?.response;
       if (!response?.status || response.status >= 500 || response.status === 408 || (pending && response.status === 429)) {
@@ -167,7 +177,18 @@ export default function CheckoutView() {
       }
       submitting.current = false;
       setPlacing(false);
+      return;
     }
+    if (attempt.fromCart) void clear().catch(() => undefined);
+    if (attempt.saveAddress) {
+      try {
+        await saveAddress(attempt.request.shippingAddress);
+      } catch {
+        if (useAuthStore.getState().sessionId === sessionId) setOrderWithAddressWarning(orderId);
+        return;
+      }
+    }
+    if (mounted.current && useAuthStore.getState().sessionId === sessionId) router.push(`/orders/${orderId}`);
   };
 
   if (!isHydrated) return <div className="p-10 text-center">Đang tải...</div>;
@@ -186,6 +207,13 @@ export default function CheckoutView() {
     );
   }
 
+  if (orderWithAddressWarning) return (
+    <section className="page-container space-y-4 py-16">
+      <h1 className="text-2xl font-extrabold">Đặt hàng thành công</h1>
+      <AsyncMessage state="error">Đơn hàng đã được tạo. Chưa xác nhận được việc lưu địa chỉ vào hồ sơ.</AsyncMessage>
+      <Link className="font-bold underline" href={`/orders/${orderWithAddressWarning}`}>Xem đơn hàng</Link>
+    </section>
+  );
   return (
     <div className="w-full bg-surface-muted min-h-screen py-8 md:py-12">
       <div className="page-container">
@@ -273,48 +301,10 @@ export default function CheckoutView() {
                 ) : null}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {(
-                  [
-                    ["receiverName", "Họ tên người nhận*"],
-                    ["phoneNumber", "Số điện thoại*"],
-                    ["province", "Tỉnh / Thành phố*"],
-                    ["district", "Quận / Huyện*"],
-                    ["ward", "Phường / Xã*"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key} className="space-y-1.5">
-                    <label htmlFor={`checkout-${key}`} className="text-xs font-bold block">{label}</label>
-                    <input
-                      id={`checkout-${key}`}
-                      value={form[key]}
-                      onChange={(e) => set(key)(e.target.value)}
-                      placeholder="Nhập..."
-                      className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="checkout-detail" className="text-xs font-bold block">Địa chỉ chi tiết*</label>
-                <input
-                  id="checkout-detail"
-                  value={form.detailAddress}
-                  onChange={(e) => set("detailAddress")(e.target.value)}
-                  placeholder="Số nhà, tên đường..."
-                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="checkout-note" className="text-xs font-bold block">Ghi chú</label>
-                <input
-                  id="checkout-note"
-                  value={form.note}
-                  onChange={(e) => set("note")(e.target.value)}
-                  placeholder="Ghi chú cho người bán..."
-                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                />
-              </div>
+              <AddressFields prefix="checkout" value={form} showErrors={showAddressErrors}
+                onChange={(key, value) => set(key)(value)} />
+              <TextField id="checkout-note" label="Ghi chú" value={form.note}
+                onChange={event => set("note")(event.target.value)} placeholder="Ghi chú cho người bán..." />
               <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                 <input
                   type="checkbox"
@@ -332,6 +322,7 @@ export default function CheckoutView() {
               <h2 className="text-xl font-extrabold">Mã giảm giá</h2>
               <div className="flex items-center bg-surface-inset rounded-pill p-1.5 pl-5">
                 <input
+                  aria-label="Mã giảm giá"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="Nhập mã giảm giá"
@@ -395,7 +386,7 @@ export default function CheckoutView() {
               </div>
             </div>
 
-            {isValidating ? <p role="status" className="text-xs">Đang cập nhật báo giá...</p> : null}
+            {isValidating ? <AsyncMessage state={quote ? "refreshing" : "loading"}>{quote ? "Đang cập nhật báo giá..." : "Đang tải báo giá..."}</AsyncMessage> : null}
             {quoteError && !isValidating ? (
               <div className="space-y-1 text-xs text-danger">
                 <p role="alert">{getOrderApiErrorMessage(quoteError, "Không tải được báo giá. Vui lòng thử lại.")}</p>
@@ -404,13 +395,14 @@ export default function CheckoutView() {
             ) : null}
             {formError ? <p role="alert" className="text-xs text-danger">{formError}</p> : null}
 
-            <button
+            <Button
+              busy={placing}
               onClick={submit}
               disabled={placing || (!pending && (!readyQuote || couponEdited || cartUnavailable || methodUnavailable))}
               className="w-full rounded-pill bg-primary py-4 text-sm font-bold text-white transition-colors enabled:hover:bg-primary-hover disabled:opacity-50"
             >
               {placing ? "Đang đặt hàng..." : pending ? "Thử lại" : readyQuote ? `Đặt hàng • ${formatVND(readyQuote.totalAmount)}` : "Đặt hàng"}
-            </button>
+            </Button>
           </div>
         </div>
         )}

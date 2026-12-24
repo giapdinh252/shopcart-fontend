@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthMutations } from "@/hooks/useAuth";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FcGoogle } from "react-icons/fc";
 import { beginGoogleSignIn } from "@/lib/google-auth";
@@ -24,6 +24,7 @@ export default function LoginForm({
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const { login } = useAuthMutations();
+  const fieldId = useId();
   const router = useRouter();
   const openModal = useAuthModalStore((state) => state.openModal);
   const isLoading = login.isMutating;
@@ -107,10 +108,11 @@ export default function LoginForm({
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
+          <label htmlFor={`${fieldId}-email`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
             Email
           </label>
           <input
+            id={`${fieldId}-email`}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -122,7 +124,7 @@ export default function LoginForm({
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-semibold uppercase text-ink-secondary">
+            <label htmlFor={`${fieldId}-password`} className="text-xs font-semibold uppercase text-ink-secondary">
               Mật khẩu
             </label>
             <button
@@ -135,6 +137,7 @@ export default function LoginForm({
             </button>
           </div>
           <input
+            id={`${fieldId}-password`}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

@@ -1,4 +1,5 @@
 import { getAttributeLabel } from "@/utils/productHelper";
+import { Table } from "@/components/common/Table";
 
 interface ProductSpecificationsProps {
   title?: string;
@@ -32,25 +33,23 @@ export function ProductSpecifications({
         <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-6">
           {heading}
         </h2>
-        <div className="overflow-x-auto rounded-card border border-line">
-          <table className="w-full min-w-[20rem] text-sm">
-            <tbody>
-              {entries.map(([key, value], index) => (
-                <tr
-                  key={key}
-                  className={index % 2 === 0 ? "bg-surface-muted" : "bg-surface"}
-                >
-                  <td className="w-1/3 px-4 py-3 align-top font-semibold text-ink">
-                    {getAttributeLabel(key)}
-                  </td>
-                  <td className="px-4 py-3 text-ink-secondary">
-                    {Array.isArray(value) ? value.join(", ") : String(value)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table label={heading}>
+          <tbody>
+            {entries.map(([key, value], index) => (
+              <tr
+                key={key}
+                className={index % 2 === 0 ? "bg-surface-muted" : "bg-surface"}
+              >
+                <th scope="row" className="w-1/3 px-4 py-3 text-left align-top font-semibold text-ink">
+                  {getAttributeLabel(key)}
+                </th>
+                <td className="px-4 py-3 text-ink-secondary">
+                  {Array.isArray(value) ? value.join(", ") : String(value)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       </section>
     );
   }

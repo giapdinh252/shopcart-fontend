@@ -1,4 +1,5 @@
 "use client";
+import { AsyncMessage, RetryMessage } from "@/components/common/AsyncMessage";
 
 import { useCallback, useEffect, useMemo } from "react";
 import { ChevronDown } from "lucide-react";
@@ -91,7 +92,7 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
     return base;
   }, [slug, page, sort, variantColor, variantSize]);
 
-  const { data, isLoading, isValidating, error } = useGetProductsQuery(queryInput);
+  const { data, isLoading, isValidating, error, mutate } = useGetProductsQuery(queryInput);
   const products = data?.data || [];
 
   useEffect(() => {
@@ -145,6 +146,7 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
 
           {isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <span role="status" className="sr-only">Đang tải sản phẩm...</span>
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="animate-pulse space-y-3">
                   <div className="aspect-square rounded-card bg-surface-inset" />
@@ -155,9 +157,7 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
             </div>
           ) : error ? (
             <div className="space-y-2 rounded-card border border-danger-line bg-danger-surface p-8 text-center">
-              <p className="font-bold text-danger">
-                Không tải được sản phẩm, vui lòng thử lại.
-              </p>
+              <RetryMessage message="Không tải được sản phẩm, vui lòng thử lại." retrying={isValidating} onRetry={() => mutate()} />
               <p className="break-words text-xs text-danger">
                 {(isAxiosError<ApiErrorResponse>(error) && error.response?.data?.message) ||
                   (error instanceof Error ? error.message : "Lỗi không xác định")}
@@ -165,9 +165,9 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
             </div>
           ) : products.length === 0 ? (
             <div className="rounded-card border border-line bg-surface-muted p-10 text-center">
-              <p className="font-bold text-ink">
+              <AsyncMessage state="empty">
                 Chưa có sản phẩm trong danh mục này
-              </p>
+              </AsyncMessage>
               <p className="mt-1 text-sm text-ink-muted">
                 Hãy thử danh mục khác hoặc quay lại sau.
               </p>

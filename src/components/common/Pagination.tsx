@@ -30,11 +30,13 @@ export function Pagination({
   page,
   totalPages,
   disabled = false,
+  label = "Phân trang sản phẩm",
   onChange,
 }: {
   page: number;
   totalPages: number;
   disabled?: boolean;
+  label?: string;
   onChange: (page: number) => void;
 }) {
   if (totalPages <= 1) return null;
@@ -48,7 +50,7 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Phân trang sản phẩm"
+      aria-label={label}
       className="flex flex-wrap items-center justify-center gap-2 pt-4"
     >
       <button

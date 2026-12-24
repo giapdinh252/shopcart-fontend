@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { AddressFields, focusMissingAddressField } from "@/components/common/AddressFields";
+import { Button, TextField } from "@/components/common/FormControls";
+import { AsyncMessage, RetryMessage } from "@/components/common/AsyncMessage";
 import Link from "next/link";
 import { useAddAddress, useProfile, useRemoveAddress, useUpdateProfile } from "@/hooks/useProfile";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -24,7 +27,7 @@ export default function ProfileView() {
   const isAuthenticated = !!useAuthStore((s) => s.accessToken && s.user);
   const openAuthModal = useAuthModalStore((s) => s.openModal);
 
-  const { data: profile, isLoading, mutate } = useProfile();
+  const { data: profile, isLoading, isValidating, error, mutate } = useProfile();
   const { trigger: updateProfile, isMutating: saving } = useUpdateProfile();
   const { trigger: addAddress, isMutating: adding } = useAddAddress();
   const { trigger: removeAddress } = useRemoveAddress();
@@ -39,6 +42,18 @@ export default function ProfileView() {
   const [err, setErr] = useState<string | null>(null);
   const [addr, setAddr] = useState<CreateAddressPayload>(emptyAddress);
   const [busyAddr, setBusyAddr] = useState<string | null>(null);
+
+  const [showErrors, setShowErrors] = useState(false);
+  const operation = useRef(false);
+  const [working, setWorking] = useState(false);
+  const runExclusiveMutation = async (action: () => Promise<void>) => {
+    if (operation.current) return;
+    operation.current = true;
+    setWorking(true);
+    setErr(null);
+    setMsg(null);
+    try { await action(); } finally { operation.current = false; setWorking(false); }
+  };
 
   if (!isHydrated) return <div className="p-10 text-center">Đang tải...</div>;
   if (!isAuthenticated) {
@@ -57,8 +72,6 @@ export default function ProfileView() {
   }
 
   const saveInfo = async () => {
-    setErr(null);
-    setMsg(null);
     try {
       const updated = await updateProfile({
         fullName: info.fullName.trim() || undefined,
@@ -82,15 +95,10 @@ export default function ProfileView() {
   };
 
   const submitAddress = async () => {
-    setErr(null);
-    setMsg(null);
-    if (!addr.receiverName.trim() || !addr.phoneNumber.trim() || !addr.province.trim() || !addr.district.trim() || !addr.ward.trim() || !addr.detailAddress.trim()) {
-      setErr("Vui lòng nhập đầy đủ địa chỉ.");
-      return;
-    }
     try {
       await addAddress(addr);
       setAddr(emptyAddress);
+      setShowErrors(false);
       await mutate();
       setMsg("Thêm địa chỉ thành công.");
     } catch (e: unknown) {
@@ -106,6 +114,7 @@ export default function ProfileView() {
     try {
       await removeAddress({ addressId: id });
       await mutate();
+      setMsg("Đã xóa địa chỉ.");
     } catch (e: unknown) {
       setErr(
         (e as { response?: { data?: { message?: string } } })?.response?.data
@@ -137,54 +146,26 @@ export default function ProfileView() {
 
         <div className="space-y-4 rounded-panel border border-line bg-surface p-5 sm:p-6">
           <h2 className="font-extrabold">Thông tin cơ bản</h2>
-          {isLoading ? (
-            <p className="text-sm text-ink-muted">Đang tải hồ sơ...</p>
-          ) : (
-            <>
+          {error && <RetryMessage message="Không tải được hồ sơ." retrying={isValidating} onRetry={() => mutate()} />}
+          {!error && isLoading && !profile ? <AsyncMessage state="loading">Đang tải hồ sơ...</AsyncMessage> : profile ? (
+            <fieldset disabled={working} className="space-y-4">
+              {!error && isValidating && <AsyncMessage state="refreshing">Đang cập nhật hồ sơ...</AsyncMessage>}
               <p className="break-all text-xs text-ink-muted">Email: {profile?.email ?? user?.email}</p>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold">Họ tên</label>
-                  <input
-                    value={info.fullName}
-                    onChange={(e) => setInfo({ ...info, fullName: e.target.value })}
-                    className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold">Số điện thoại</label>
-                  <input
-                    value={info.phoneNumber}
-                    onChange={(e) => setInfo({ ...info, phoneNumber: e.target.value })}
-                    className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                  />
-                </div>
+                <TextField label="Họ tên" value={info.fullName} onChange={e => setInfo({ ...info, fullName: e.target.value })} />
+                <TextField label="Số điện thoại" type="tel" value={info.phoneNumber} onChange={e => setInfo({ ...info, phoneNumber: e.target.value })} />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold">Ảnh đại diện (URL)</label>
-                <input
-                  value={info.avatarUrl}
-                  onChange={(e) => setInfo({ ...info, avatarUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-                />
-              </div>
-              <button
-                onClick={saveInfo}
-                disabled={saving}
-                className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill disabled:opacity-50"
-              >
-                {saving ? "Đang lưu..." : "Lưu thay đổi"}
-              </button>
-            </>
-          )}
+              <TextField label="Ảnh đại diện (URL)" value={info.avatarUrl} placeholder="https://..." onChange={e => setInfo({ ...info, avatarUrl: e.target.value })} />
+              <Button onClick={() => void runExclusiveMutation(saveInfo)} busy={saving}>{saving ? "Đang lưu..." : "Lưu thay đổi"}</Button>
+            </fieldset>
+          ) : null}
         </div>
 
         <div className="space-y-4 rounded-panel border border-line bg-surface p-5 sm:p-6">
           <h2 className="font-extrabold">Địa chỉ giao hàng</h2>
           <div className="space-y-3 border-t border-line pt-4">
-            {(profile?.addresses ?? []).length === 0 ? (
-              <p className="text-sm text-ink-muted">Chưa có địa chỉ nào.</p>
+            {!profile ? null : (profile.addresses ?? []).length === 0 ? (
+              <AsyncMessage state="empty">Chưa có địa chỉ nào.</AsyncMessage>
             ) : (
               (profile?.addresses ?? []).map((a) => (
                 <div key={a.id} className="flex items-start justify-between gap-4 rounded-card border border-line p-4">
@@ -198,8 +179,9 @@ export default function ProfileView() {
                     </p>
                   </div>
                   <button
-                    disabled={busyAddr === a.id}
-                    onClick={() => delAddress(a.id)}
+                    disabled={working}
+                    aria-busy={busyAddr === a.id}
+                    onClick={() => void runExclusiveMutation(() => delAddress(a.id))}
                     className="shrink-0 text-xs font-semibold text-danger disabled:opacity-40"
                   >
                     Xóa
@@ -209,38 +191,23 @@ export default function ProfileView() {
             )}
           </div>
 
-          <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
-            {(
-              [
-                ["receiverName", "Người nhận"],
-                ["phoneNumber", "Số điện thoại"],
-                ["province", "Tỉnh/Thành phố"],
-                ["district", "Quận/Huyện"],
-                ["ward", "Phường/Xã"],
-              ] as const
-            ).map(([k, label]) => (
-              <input
-                key={k}
-                value={addr[k] as string}
-                onChange={(e) => setAddr({ ...addr, [k]: e.target.value })}
-                placeholder={label}
-                className="rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
-              />
-            ))}
-            <input
-              value={addr.detailAddress}
-              onChange={(e) => setAddr({ ...addr, detailAddress: e.target.value })}
-              placeholder="Địa chỉ chi tiết"
-              className="rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:col-span-2 sm:text-sm"
-            />
-          </div>
-          <button
-            onClick={submitAddress}
-            disabled={adding}
-            className="w-full rounded-pill border border-primary px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50 sm:w-auto"
-          >
-            {adding ? "Đang thêm..." : "Thêm địa chỉ"}
-          </button>
+          <form noValidate onSubmit={event => {
+            event.preventDefault();
+            if (focusMissingAddressField("profile", addr)) {
+              setShowErrors(true);
+              setMsg(null);
+              setErr("Vui lòng nhập đầy đủ địa chỉ.");
+              return;
+            }
+            void runExclusiveMutation(submitAddress);
+          }}>
+            <fieldset disabled={working || !profile} className="space-y-4 border-t border-line pt-4">
+              <legend className="sr-only">Thêm địa chỉ giao hàng</legend>
+              <AddressFields prefix="profile" value={addr} showErrors={showErrors}
+                onChange={(key, value) => setAddr(current => ({ ...current, [key]: value }))} />
+              <Button type="submit" busy={adding}>{adding ? "Đang thêm..." : "Thêm địa chỉ"}</Button>
+            </fieldset>
+          </form>
         </div>
       </div>
     </div>

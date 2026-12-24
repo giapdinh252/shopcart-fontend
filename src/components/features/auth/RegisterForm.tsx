@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { useAuthMutations } from "@/hooks/useAuth";
 import { useCountdown } from "@/hooks/useCountdown";
@@ -35,6 +35,7 @@ export default function RegisterForm({
   onSuccess,
   onSwitchToLogin,
 }: RegisterFormProps) {
+  const fieldId = useId();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -267,10 +268,11 @@ export default function RegisterForm({
       {step === 1 && (
         <form onSubmit={handleSendOtp} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
+            <label htmlFor={`${fieldId}-email`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Email
             </label>
             <input
+              id={`${fieldId}-email`}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -361,10 +363,11 @@ export default function RegisterForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
+            <label htmlFor={`${fieldId}-name`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Họ và tên
             </label>
             <input
+              id={`${fieldId}-name`}
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -376,10 +379,11 @@ export default function RegisterForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
+            <label htmlFor={`${fieldId}-password`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Mật khẩu
             </label>
             <input
+              id={`${fieldId}-password`}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -391,10 +395,11 @@ export default function RegisterForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
+            <label htmlFor={`${fieldId}-confirm`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Nhập lại mật khẩu
             </label>
             <input
+              id={`${fieldId}-confirm`}
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

@@ -69,7 +69,7 @@ describe('OTP password recovery modal and session isolation', () => {
   });
   it('changes login to recovery inside the same modal rather than stacking dialogs', async () => {
     mount(); act(() => useAuthModalStore.getState().openModal('login'));
-    fireEvent.click(screen.getByRole('button', { name: 'Quên mật khẩu?' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quên mật khẩu?' }));
     await screen.findByRole('dialog', { name: 'Khôi phục mật khẩu' });
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Về đăng nhập' }));

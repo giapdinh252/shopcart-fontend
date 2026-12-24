@@ -109,6 +109,61 @@ describe("F3-03 checkout with real data hooks", () => {
     await waitFor(() => expect(subtotal?.textContent).toMatch(/^0\s₫$/));
   });
 
+  it.each([false, true])("saves the shipping address after success only when opted in: %s", async optIn => {
+    const adapter = api.defaults.adapter;
+    if (typeof adapter !== "function") throw new Error("Missing checkout adapter");
+    const saved: unknown[] = [];
+    api.defaults.adapter = async config => {
+      if (config.method === "post" && config.url?.startsWith("/users/")) {
+        saved.push(JSON.parse(config.data));
+        return reply(config, { data: {} });
+      }
+      return adapter(config);
+    };
+    showCheckout();
+    await waitFor(() => expect(orderButton().disabled).toBe(false));
+    fireEvent.click(orderButton());
+    const receiver = screen.getByLabelText(/Họ tên người nhận/);
+    expect(receiver.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(receiver);
+    expect(orders).toHaveLength(0);
+    await readyToOrder();
+    expect(receiver.hasAttribute("aria-invalid")).toBe(false);
+    if (optIn) fireEvent.click(screen.getByRole("checkbox", { name: /Lưu địa chỉ/ }));
+    expect(saved).toEqual([]);
+    fireEvent.click(orderButton());
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/orders/new-order"));
+    expect(saved).toEqual(optIn ? [shippingAddress] : []);
+  });
+
+  it("keeps a confirmed order when the optional address write is slow and then fails", async () => {
+    const adapter = api.defaults.adapter;
+    if (typeof adapter !== "function") throw new Error("Missing checkout adapter");
+    const save = deferred<void>();
+    let addressWrites = 0;
+    api.defaults.adapter = async config => {
+      if (config.method === "post" && config.url?.startsWith("/users/")) {
+        addressWrites++;
+        await save.promise;
+        return reply(config, {}, 500);
+      }
+      return adapter(config);
+    };
+    showCheckout();
+    await readyToOrder();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Lưu địa chỉ/ }));
+    const submit = orderButton();
+    fireEvent.click(submit);
+    await waitFor(() => expect(addressWrites).toBe(1));
+    expect(submit.disabled).toBe(true);
+    expect(navigation.push).not.toHaveBeenCalled();
+    await act(async () => save.resolve());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Đơn hàng đã được tạo/);
+    expect(screen.getByRole("link", { name: "Xem đơn hàng" }).getAttribute("href")).toBe("/orders/new-order");
+    expect(screen.queryByRole("button", { name: /Đặt hàng|Thử lại/ })).toBeNull();
+    expect(orders).toHaveLength(1);
+  });
+
   it("sends the enabled simulated transfer as a typed method without changing the note", async () => {
     paymentMethods = ["COD", "BANK_TRANSFER_SIM"];
     showCheckout();
@@ -182,6 +237,48 @@ describe("F3-03 checkout with real data hooks", () => {
     await screen.findByText(/Đã áp dụng SALE10/);
     fireEvent.click(orderButton());
     await waitFor(() => expect(orders[0].body).toMatchObject({ couponCode: "SALE10", expectedTotalAmount: 90000 }));
+  });
+
+  it("ignores a late quote for a previous coupon and submits the current total only once", async () => {
+    const adapter = api.defaults.adapter;
+    if (typeof adapter !== "function") throw new Error("Missing checkout adapter");
+    const oldQuote = deferred<void>();
+    const order = deferred<void>();
+    const started = deferred<void>();
+    let submissions = 0;
+    api.defaults.adapter = async config => {
+      if (config.url === "/orders/quote") {
+        const request: OrderQuotePayload = JSON.parse(config.data);
+        if (request.couponCode === "OLD") {
+          started.resolve();
+          await oldQuote.promise;
+          return reply(config, quoteBody(request, 20000));
+        }
+      }
+      if (config.url === "/orders" && config.method === "post") {
+        submissions++;
+        await order.promise;
+      }
+      return adapter(config);
+    };
+    showCheckout();
+    await readyToOrder();
+    const coupon = screen.getByRole("textbox", { name: "Mã giảm giá" });
+    const apply = screen.getByRole("button", { name: "Áp dụng" });
+    fireEvent.change(coupon, { target: { value: "OLD" } });
+    fireEvent.click(apply);
+    await started.promise;
+    fireEvent.change(coupon, { target: { value: "NEW" } });
+    fireEvent.click(apply);
+    await screen.findByText(/Đã áp dụng NEW/);
+    await act(async () => oldQuote.resolve());
+    const submit = orderButton();
+    act(() => { submit.click(); submit.click(); });
+    await waitFor(() => expect(submissions).toBe(1));
+    expect(submit.disabled).toBe(true);
+    await act(async () => order.resolve());
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ couponCode: "NEW", expectedTotalAmount: 90000 });
   });
 
   it("requires a fresh click at the changed total after a price conflict", async () => {

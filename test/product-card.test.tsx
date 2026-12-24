@@ -241,6 +241,24 @@ describe("ProductCard and QuickPurchaseModal", () => {
     ]);
   });
 
+  it("wraps keyboard focus in quick purchase and restores the opener on Escape", async () => {
+    renderCard(product());
+    const opener = screen.getByRole("button", { name: "Mua ngay" });
+    opener.focus();
+    fireEvent.click(opener);
+    const modal = within(await screen.findByRole("dialog"));
+    const first = modal.getByRole("button", { name: "Đóng" });
+    const last = await modal.findByRole("button", { name: "Xem chi tiết sản phẩm" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("selects the advertised SKU even when it is not the first available variant", async () => {
     detailVariants = [{ ...variants[1], stock: 3 }, variants[0]];
     renderCard(product());
