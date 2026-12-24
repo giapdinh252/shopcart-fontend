@@ -25,7 +25,7 @@ export function OrdersPagination({
       <button
         disabled={safePage <= 1}
         onClick={() => onChange(Math.max(1, safePage - 1))}
-        className="text-sm border rounded-full px-4 py-2 disabled:opacity-40"
+        className="rounded-pill border border-line-strong bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-primary disabled:opacity-40"
       >
         Trước
       </button>
@@ -36,8 +36,8 @@ export function OrdersPagination({
           aria-current={p === safePage ? "page" : undefined}
           className={
             p === safePage
-              ? "text-sm rounded-full px-4 py-2 bg-[#003d29] text-white font-bold"
-              : "text-sm border rounded-full px-4 py-2"
+              ? "rounded-pill bg-primary px-4 py-2 text-sm font-bold text-white"
+              : "rounded-pill border border-line-strong bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-primary"
           }
         >
           {p}
@@ -46,12 +46,12 @@ export function OrdersPagination({
       <button
         onClick={() => onChange(safePage + 1)}
         disabled={safePage >= safeTotal}
-        className="text-sm border rounded-full px-4 py-2 disabled:opacity-40"
+        className="rounded-pill border border-line-strong bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-primary disabled:opacity-40"
       >
         Sau
       </button>
-      <span className="text-xs text-gray-500 ml-1">
-        Trang {safePage}/{safeTotal} • {totalItems} đơn
+      <span className="text-xs text-ink-muted ml-1">
+        Trang {safePage}/{safeTotal} • {totalItems} đơn hàng
       </span>
     </div>
   );

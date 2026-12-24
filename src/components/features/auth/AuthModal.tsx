@@ -134,13 +134,13 @@ export default function AuthModal() {
         aria-modal="true"
         aria-labelledby="auth-modal-title"
         tabIndex={-1}
-        className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto p-6 sm:p-8 bg-white rounded-2xl shadow-xl"
+        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-card bg-surface p-6 shadow-xl sm:p-8"
       >
         <button
           type="button"
           aria-label="Đóng hộp thoại"
           onClick={closeModal}
-          className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl cursor-pointer p-1"
+          className="absolute top-3 right-3 text-ink-muted hover:text-ink text-xl cursor-pointer p-1"
         >
           ✕
         </button>

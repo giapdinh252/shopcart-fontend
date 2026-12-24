@@ -23,14 +23,14 @@ export function HeroBanner() {
           <h1 className="text-4xl md:text-6xl font-extrabold text-primary leading-[1.1] tracking-tight">
             Shopping And <br /> Department Store.
           </h1>
-          <p className="text-gray-700 text-sm md:text-base max-w-md leading-relaxed font-medium">
+          <p className="text-ink-secondary text-sm md:text-base max-w-md leading-relaxed font-medium">
             Shopping is a bit of a relaxing hobby for me, which is sometimes
             troubling for the bank balance.
           </p>
           <div>
             <Link
               href="/products"
-              className="inline-block bg-primary text-white font-semibold text-sm px-8 py-3.5 rounded-full hover:bg-primary-dark transition-transform active:scale-95 shadow-md"
+              className="inline-block bg-primary text-white font-semibold text-sm px-8 py-3.5 rounded-pill hover:bg-primary-hover transition-transform active:scale-95 shadow-md"
             >
               Learn More
             </Link>

@@ -102,15 +102,12 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
     }
   }, [applyQuery, data?.totalPages, error, isLoading, isValidating, page]);
 
-  const title = category?.name || `${prettifySlug(slug)} For You!`;
-  const bannerTitle =
-    category?.name || slug
-      ? `Grab Upto 50% Off On Selected ${category?.name || prettifySlug(slug)}`
-      : undefined;
+  const title = category?.name || prettifySlug(slug);
+  const bannerTitle = title;
 
   return (
-    <div className="w-full bg-white py-6 md:py-8">
-      <div className="max-w-7xl mx-auto px-6 md:px-12 space-y-8">
+    <div className="w-full bg-surface py-6 md:py-8">
+      <div className="page-container space-y-8">
         <CategoryBanner title={bannerTitle} />
 
         <div className="space-y-2">
@@ -118,7 +115,7 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
           <div className="flex items-center justify-end gap-2">
             <label
               htmlFor="category-sort"
-              className="text-xs sm:text-sm font-semibold text-gray-600"
+              className="text-xs font-semibold text-ink-secondary sm:text-sm"
             >
               Sắp xếp:
             </label>
@@ -129,20 +126,20 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
                 onChange={(e) => {
                   applyQuery({ sort: e.target.value, page: 1 });
                 }}
-                className="appearance-none pl-4 pr-9 py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-semibold text-gray-800 hover:border-gray-400 transition-colors"
+                className="appearance-none rounded-pill border border-line-control bg-surface py-2 pl-4 pr-9 text-base font-semibold text-ink transition-colors hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
               >
                 <option value="">Mặc định</option>
                 <option value="latest">Mới nhất</option>
                 <option value="price-asc">Giá tăng dần</option>
                 <option value="price-desc">Giá giảm dần</option>
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-gray-600 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-secondary" />
             </div>
           </div>
         </div>
 
         <section id="products" className="space-y-6 pt-2">
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+          <h2 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">
             {title}
           </h2>
 
@@ -150,28 +147,28 @@ export function CategoryDetailView({ slug }: CategoryDetailViewProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="animate-pulse space-y-3">
-                  <div className="aspect-square rounded-2xl bg-gray-100" />
-                  <div className="h-4 rounded bg-gray-100 w-3/4" />
-                  <div className="h-4 rounded bg-gray-100 w-1/2" />
+                  <div className="aspect-square rounded-card bg-surface-inset" />
+                  <div className="h-4 w-3/4 rounded-control bg-surface-inset" />
+                  <div className="h-4 w-1/2 rounded-control bg-surface-inset" />
                 </div>
               ))}
             </div>
           ) : error ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center space-y-2">
-              <p className="font-bold text-red-700">
+            <div className="space-y-2 rounded-card border border-danger-line bg-danger-surface p-8 text-center">
+              <p className="font-bold text-danger">
                 Không tải được sản phẩm, vui lòng thử lại.
               </p>
-              <p className="text-xs text-red-500">
+              <p className="break-words text-xs text-danger">
                 {(isAxiosError<ApiErrorResponse>(error) && error.response?.data?.message) ||
                   (error instanceof Error ? error.message : "Lỗi không xác định")}
               </p>
             </div>
           ) : products.length === 0 ? (
-            <div className="rounded-2xl border border-gray-200 bg-gray-50 p-10 text-center">
-              <p className="font-bold text-gray-900">
+            <div className="rounded-card border border-line bg-surface-muted p-10 text-center">
+              <p className="font-bold text-ink">
                 Chưa có sản phẩm trong danh mục này
               </p>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="mt-1 text-sm text-ink-muted">
                 Hãy thử danh mục khác hoặc quay lại sau.
               </p>
             </div>

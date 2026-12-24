@@ -83,7 +83,7 @@ export default function LoginForm({
   return (
     <div className="w-full">
       {error && (
-        <p className="mb-4 px-4 py-2.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
+        <p className="mb-4 px-4 py-2.5 text-sm text-danger bg-danger-surface border border-danger-line rounded-control">
           {error}
         </p>
       )}
@@ -91,23 +91,23 @@ export default function LoginForm({
         type="button"
         onClick={handleGoogleLogin}
         disabled={googleLoading || isLoading}
-        className="w-full flex items-center justify-center gap-3 py-2.5 border border-gray-300 rounded-xl font-medium hover:bg-gray-50 transition mb-4 cursor-pointer"
+        className="w-full flex items-center justify-center gap-3 py-2.5 border border-line-strong rounded-control font-medium hover:bg-surface-muted transition mb-4 cursor-pointer"
       >
         <FcGoogle size={22} />
         <span>Tiếp tục với Google</span>
       </button>
 
       <div className="flex items-center my-4">
-        <div className="flex-grow border-t border-gray-200"></div>
-        <span className="px-3 text-xs text-gray-400 uppercase">
+        <div className="flex-grow border-t border-line"></div>
+        <span className="px-3 text-xs text-ink-muted uppercase">
           Hoặc dùng email
         </span>
-        <div className="flex-grow border-t border-gray-200"></div>
+        <div className="flex-grow border-t border-line"></div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold uppercase text-gray-600 mb-1">
+          <label className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
             Email
           </label>
           <input
@@ -115,21 +115,21 @@ export default function LoginForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@example.com"
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
             required
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-semibold uppercase text-gray-600">
+            <label className="text-xs font-semibold uppercase text-ink-secondary">
               Mật khẩu
             </label>
             <button
               type="button"
               onClick={() => openModal("forgot-password")}
               disabled={isLoading || googleLoading}
-              className="text-xs text-gray-500 hover:underline"
+              className="text-xs text-ink-muted hover:underline"
             >
               Quên mật khẩu?
             </button>
@@ -139,7 +139,7 @@ export default function LoginForm({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
             required
           />
         </div>
@@ -147,19 +147,19 @@ export default function LoginForm({
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full py-3 bg-black text-white rounded-xl font-semibold hover:bg-gray-800 transition disabled:opacity-50 cursor-pointer"
+          className="w-full py-3 bg-primary text-white rounded-control font-semibold hover:bg-primary-hover transition disabled:opacity-50 cursor-pointer"
         >
           {isLoading ? "Đang xử lý..." : "Đăng nhập"}
         </button>
       </form>
 
       {onSwitchToRegister && (
-        <p className="text-center text-sm text-gray-600 mt-6">
+        <p className="text-center text-sm text-ink-secondary mt-6">
           Chưa có tài khoản?{" "}
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-bold text-black underline hover:text-gray-700 cursor-pointer"
+            className="font-bold text-ink underline hover:text-ink-secondary cursor-pointer"
           >
             Đăng ký ngay
           </button>

@@ -46,7 +46,7 @@ export default function ResetPasswordForm({
           ref={successFocus}
           tabIndex={-1}
           role="status"
-          className="text-green-700"
+          className="text-success"
         >
           Đổi mật khẩu thành công.
         </p>
@@ -55,20 +55,20 @@ export default function ResetPasswordForm({
             <h2 id="revoke-title" className="font-semibold">
               Bạn có muốn đăng xuất khỏi các thiết bị khác không?
             </h2>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-ink-secondary">
               Giữ phiên trình duyệt này nếu bạn đang đăng nhập đúng tài khoản.
               Nếu chưa đăng nhập, tất cả phiên cũ sẽ bị thu hồi. Lựa chọn có
               hiệu lực trong 5 phút.
             </p>
             {error && (
-              <p role="alert" className="text-red-700 text-sm">
+              <p role="alert" className="text-danger text-sm">
                 {error}
               </p>
             )}
             <button
               type="button"
               disabled={revoke.isMutating}
-              className="w-full bg-black text-white rounded-xl py-3 disabled:opacity-50"
+              className="w-full bg-primary text-white rounded-control py-3 transition-colors hover:bg-primary-hover disabled:opacity-50"
               onClick={async () => {
                 setError("");
                 try {
@@ -99,7 +99,7 @@ export default function ResetPasswordForm({
             <button
               type="button"
               disabled={revoke.isMutating}
-              className="w-full border rounded-xl py-3"
+              className="w-full rounded-control border border-line-strong bg-surface py-3 transition-colors hover:border-primary disabled:opacity-50"
               onClick={() => {
                 setFinished(true);
                 setResult({ ...result, receipt: "" });
@@ -160,7 +160,7 @@ export default function ResetPasswordForm({
         }
       }}
     >
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-ink-secondary">
         Mật khẩu tối thiểu 8 ký tự, gồm chữ hoa, chữ thường và số.
       </p>
       <label htmlFor="reset-password" className="block text-sm font-semibold">
@@ -177,7 +177,7 @@ export default function ResetPasswordForm({
         required
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        className="w-full border rounded-xl px-4 py-3"
+        className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
       />
       <label
         htmlFor="reset-confirmation"
@@ -192,16 +192,16 @@ export default function ResetPasswordForm({
         required
         value={confirmation}
         onChange={(event) => setConfirmation(event.target.value)}
-        className="w-full border rounded-xl px-4 py-3"
+        className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
       />
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       <button
         disabled={reset.isMutating}
-        className="w-full bg-black text-white rounded-xl py-3 disabled:opacity-50"
+        className="w-full bg-primary text-white rounded-control py-3 transition-colors hover:bg-primary-hover disabled:opacity-50"
       >
         {reset.isMutating ? "Đang lưu..." : "Đặt mật khẩu mới"}
       </button>

@@ -28,22 +28,22 @@ export function ProductSpecifications({
   // Nếu có attributes động từ API -> render bảng
   if (entries.length > 0) {
     return (
-      <section className="mt-16 pt-10 border-t border-gray-200">
-        <h2 className="text-xl md:text-2xl font-extrabold text-gray-900 mb-6">
+      <section className="mt-16 pt-10 border-t border-line">
+        <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-6">
           {heading}
         </h2>
-        <div className="overflow-hidden rounded-2xl border border-gray-200">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-card border border-line">
+          <table className="w-full min-w-[20rem] text-sm">
             <tbody>
               {entries.map(([key, value], index) => (
                 <tr
                   key={key}
-                  className={index % 2 === 0 ? "bg-gray-50" : "bg-white"}
+                  className={index % 2 === 0 ? "bg-surface-muted" : "bg-surface"}
                 >
-                  <td className="px-4 py-3 font-semibold text-gray-900 w-1/3 align-top">
+                  <td className="w-1/3 px-4 py-3 align-top font-semibold text-ink">
                     {getAttributeLabel(key)}
                   </td>
-                  <td className="px-4 py-3 text-gray-600">
+                  <td className="px-4 py-3 text-ink-secondary">
                     {Array.isArray(value) ? value.join(", ") : String(value)}
                   </td>
                 </tr>
@@ -58,11 +58,11 @@ export function ProductSpecifications({
   // Fallback list cũ
   const list = specs || DEFAULT_SPECS;
   return (
-    <section className="mt-16 pt-10 border-t border-gray-200">
-      <h2 className="text-xl md:text-2xl font-extrabold text-gray-900 mb-6">
+    <section className="mt-16 pt-10 border-t border-line">
+      <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-6">
         {heading}
       </h2>
-      <ul className="text-sm text-gray-600 space-y-2">
+      <ul className="text-sm text-ink-secondary space-y-2">
         {list.map((item, index) => (
           <li key={index} className="flex items-start gap-2">
             <span>•</span>

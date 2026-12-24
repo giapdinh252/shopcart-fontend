@@ -21,6 +21,17 @@ Hướng dẫn cấu hình/nghiệm thu: [AUTH_RECOVERY_AND_GOOGLE.md](../docs/A
 - Backend cần credential mail để gửi OTP; `AUTH_FRONTEND_URL` và cấu hình Google phục vụ OAuth. Không thêm client secret vào `NEXT_PUBLIC_*`.
 - Phiên backend mới có `sid`; các token cũ cần đăng nhập lại một lần. Logout một phiên nay thu hồi access token của phiên đó ở backend.
 
+## Design System — F5-01
+
+- Nguồn token duy nhất là `src/app/globals.css` (Tailwind v4 `@theme`): màu thương hiệu, bề mặt, chữ, viền, trạng thái, focus, radius, shadow và font hệ thống có hỗ trợ tiếng Việt. Không tải font ngoài và không thêm UI library.
+- Dùng utility semantic thay cho mã màu viết trực tiếp: `bg-primary`, `bg-surface`, `bg-surface-muted`, `text-ink`, `text-ink-secondary`, `text-ink-muted`, `border-line`, `border-line-control`, `text-danger`, `bg-danger-surface`, `text-success`, `text-warning`, `text-info`. `accent` chỉ dùng làm nền/nhấn trên nền tối, không dùng làm chữ trên nền sáng.
+- Chữ thông tin tối thiểu 12px; input/select dùng 16px ở mobile và 14px từ `sm` để tránh tự động zoom. Thang tiêu đề giữ theo Tailwind: `text-2xl` cho tiêu đề mục, `text-3xl md:text-4xl` cho tiêu đề trang.
+- Bề mặt dùng `rounded-control` (12px), `rounded-badge` (8px), `rounded-card` (16px), `rounded-panel` (24px), `rounded-pill`.
+- Trang dùng `page-container` để có max-width 80rem và gutter 16/24/48px theo mobile/tablet/desktop. Trang hẹp hơn đặt biến `[--page-max:64rem]` hoặc `[--page-max:56rem]` trên cùng phần tử. Màu minh họa riêng của category/promo không đổi thành màu semantic.
+- Định dạng hiển thị dùng chung tại `src/utils/format.ts`: tiền VND qua `formatVND`, điểm đánh giá qua `formatRating` (một chữ số thập phân, dấu phẩy), ngày giờ qua `formatDateVI` (`dd/MM/yyyy HH:mm`, không giây). Giữ giá 0 thật; dữ liệu thiếu hiển thị `—` hoặc fallback do nơi gọi truyền vào.
+- Phạm vi ngôn ngữ F5-01 là các màn hình đang hoạt động thật (auth, hồ sơ, giỏ hàng, thanh toán, đơn hàng, danh mục, PDP). Nội dung mock ở Home, Header/Footer và `ProductReviewsSection` chỉ nhận token/style; việc thay bằng dữ liệu thật thuộc Phase 7. Không hard-code phí vận chuyển trong UI; dùng báo giá backend.
+- F5-02 mới là nơi tạo primitive dùng chung (Button/Input/Dialog/Table/Badge/Pager và trạng thái async). F5-01 không đổi API, hook, nghiệp vụ hay dependency.
+
 ## Getting Started
 
 First, run the development server:

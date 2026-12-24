@@ -127,7 +127,7 @@ export default function CheckoutView() {
         detailAddress: form.detailAddress.trim(),
       };
       if (Object.values(shippingAddress).some((value) => !value)) {
-        setFormError("Vui lòng nhập đầy đủ họ tên, SĐT và địa chỉ (Tỉnh/Huyện/Xã + chi tiết).");
+        setFormError("Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ (tỉnh/thành phố, quận/huyện, phường/xã và địa chỉ chi tiết).");
         return;
       }
       attempt = {
@@ -173,12 +173,12 @@ export default function CheckoutView() {
   if (!isHydrated) return <div className="p-10 text-center">Đang tải...</div>;
   if (!isAuthenticated) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
+      <div className="page-container [--page-max:48rem] space-y-4 py-16 text-center">
         <h1 className="text-2xl font-extrabold">Thanh toán</h1>
-        <p className="text-sm text-gray-500">Vui lòng đăng nhập để đặt hàng.</p>
+        <p className="text-sm text-ink-muted">Vui lòng đăng nhập để đặt hàng.</p>
         <button
           onClick={() => openAuthModal("login")}
-          className="bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full"
+          className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill"
         >
           Đăng nhập
         </button>
@@ -187,14 +187,14 @@ export default function CheckoutView() {
   }
 
   return (
-    <div className="w-full bg-[#FAFAFA] min-h-screen py-8 md:py-12">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <nav aria-label="Đường dẫn thanh toán" className="text-xs text-gray-500 font-medium mb-6 flex items-center gap-2">
-          <Link href="/" className="shrink-0 hover:text-gray-800">Trang chủ</Link>
+    <div className="w-full bg-surface-muted min-h-screen py-8 md:py-12">
+      <div className="page-container">
+        <nav aria-label="Đường dẫn thanh toán" className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+          <Link href="/" className="shrink-0 hover:text-ink">Trang chủ</Link>
           {fromCart ? (
             <>
               <span aria-hidden="true">/</span>
-              <Link href="/cart" className="shrink-0 hover:text-gray-800">Giỏ hàng</Link>
+              <Link href="/cart" className="shrink-0 hover:text-ink">Giỏ hàng</Link>
             </>
           ) : directProduct?.slug ? (
             <>
@@ -202,7 +202,7 @@ export default function CheckoutView() {
               <Link
                 href={`/products/${encodeURIComponent(directProduct.slug)}`}
                 aria-label={directProduct.name || "Sản phẩm"}
-                className="min-w-0 truncate hover:text-gray-800"
+                className="min-w-0 truncate hover:text-ink"
               >
                 <span className="sm:hidden">Sản phẩm</span>
                 <span className="hidden sm:inline">{directProduct.name || "Sản phẩm"}</span>
@@ -210,42 +210,42 @@ export default function CheckoutView() {
             </>
           ) : null}
           <span aria-hidden="true">/</span>
-          <span aria-current="page" className="shrink-0 text-gray-900 font-bold">Thanh toán</span>
+          <span aria-current="page" className="shrink-0 text-ink font-bold">Thanh toán</span>
         </nav>
 
         {fromCart && isLoading && !locked ? (
-          <p className="text-sm text-gray-500">Đang tải giỏ hàng...</p>
+          <p className="text-sm text-ink-muted">Đang tải giỏ hàng...</p>
         ) : cartUnavailable && !locked ? (
-          <div role="alert" className="bg-white rounded-3xl p-10 text-center space-y-3">
+          <div role="alert" className="bg-surface rounded-panel p-10 text-center space-y-3">
             <p>Không tải được giỏ hàng.</p>
             <button type="button" className="underline" onClick={() => void reloadCart().catch(() => undefined)}>Tải lại giỏ hàng</button>
           </div>
         ) : items.length === 0 && !locked ? (
-          <div className="bg-white rounded-3xl p-10 text-center space-y-3">
+          <div className="bg-surface rounded-panel p-10 text-center space-y-3">
             <p className="font-bold">{buyNow === false ? "Liên kết mua ngay không hợp lệ." : "Không có sản phẩm để thanh toán"}</p>
-            <Link href="/cart" className="inline-block bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full">
+            <Link href="/cart" className="inline-block bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill">
               Về giỏ hàng
             </Link>
           </div>
         ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-              <h2 className="text-xl md:text-2xl font-extrabold text-gray-900 mb-6">
+            <div className="bg-surface border border-line rounded-panel p-6 md:p-8 shadow-card">
+              <h2 className="text-xl md:text-2xl font-extrabold text-ink mb-6">
                 Sản phẩm ({displayLines.length})
               </h2>
               <div className="space-y-4">
                 {displayLines.map((item) => (
-                  <div key={item.variantId} className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 min-w-0">
+                  <div key={item.variantId} className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-4">
                       <CheckoutItemImage name={item.name} image={item.image} fallback={item.fallbackImage} />
                       <div className="min-w-0">
-                        <h3 className="text-sm font-extrabold truncate">{item.name}</h3>
-                         <p className="text-xs text-gray-500">{item.label}</p>
-                        <p className="text-xs text-gray-500">SL: {item.quantity}</p>
+                        <h3 className="line-clamp-2 text-sm font-extrabold">{item.name}</h3>
+                        <p className="break-words text-xs text-ink-muted">{item.label}</p>
+                        <p className="text-xs text-ink-muted">Số lượng: {item.quantity}</p>
                       </div>
                     </div>
-                    <span className="text-sm font-extrabold shrink-0">
+                    <span className="shrink-0 text-right text-sm font-extrabold">
                       {formatVND(item.total)}
                     </span>
                   </div>
@@ -253,15 +253,15 @@ export default function CheckoutView() {
               </div>
             </div>
 
-            <fieldset disabled={locked} className="bg-white border border-gray-200 rounded-3xl p-6 md:p-8 space-y-4 min-w-0">
-              <div className="flex items-center justify-between">
+            <fieldset disabled={locked} className="bg-surface border border-line rounded-panel p-6 md:p-8 space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-extrabold">Thông tin giao hàng</h2>
                 {savedAddresses.length > 0 ? (
                   <select
                     aria-label="Địa chỉ đã lưu"
                     onChange={(e) => fillFromSaved(e.target.value)}
                     defaultValue=""
-                    className="text-xs border rounded-full px-3 py-2"
+                    className="max-w-full rounded-pill border border-line-control bg-surface px-3 py-2 text-base text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                   >
                     <option value="">Chọn địa chỉ đã lưu</option>
                     {savedAddresses.map((a) => (
@@ -290,7 +290,7 @@ export default function CheckoutView() {
                       value={form[key]}
                       onChange={(e) => set(key)(e.target.value)}
                       placeholder="Nhập..."
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#003d29]"
+                      className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                     />
                   </div>
                 ))}
@@ -302,7 +302,7 @@ export default function CheckoutView() {
                   value={form.detailAddress}
                   onChange={(e) => set("detailAddress")(e.target.value)}
                   placeholder="Số nhà, tên đường..."
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#003d29]"
+                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                 />
               </div>
               <div className="space-y-1.5">
@@ -312,7 +312,7 @@ export default function CheckoutView() {
                   value={form.note}
                   onChange={(e) => set("note")(e.target.value)}
                   placeholder="Ghi chú cho người bán..."
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#003d29]"
+                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                 />
               </div>
               <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -327,26 +327,26 @@ export default function CheckoutView() {
             </fieldset>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-gray-200 rounded-3xl p-6 md:p-8 space-y-6">
+          <div className="lg:col-span-5 bg-surface border border-line rounded-panel p-6 md:p-8 space-y-6">
             <fieldset disabled={locked} className="space-y-3 min-w-0">
               <h2 className="text-xl font-extrabold">Mã giảm giá</h2>
-              <div className="flex items-center bg-[#F3F4F6] rounded-full p-1.5 pl-5">
+              <div className="flex items-center bg-surface-inset rounded-pill p-1.5 pl-5">
                 <input
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="Nhập mã coupon"
-                  className="bg-transparent w-full text-xs focus:outline-none uppercase"
+                  placeholder="Nhập mã giảm giá"
+                  className="w-full bg-transparent text-base uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink-muted sm:text-sm"
                 />
                 <button
                   onClick={() => applyCoupon(couponCode.trim())}
-                  className="bg-[#003d29] text-white text-xs font-bold px-5 py-2.5 rounded-full shrink-0 disabled:opacity-50"
+                  className="bg-primary text-white text-xs font-bold px-5 py-2.5 rounded-pill shrink-0 disabled:opacity-50"
                 >
                   Áp dụng
                 </button>
               </div>
-              {couponEdited ? <p className="text-xs text-gray-600">Bấm Áp dụng để cập nhật báo giá.</p> : null}
+              {couponEdited ? <p className="text-xs text-ink-secondary">Chọn Áp dụng để cập nhật báo giá.</p> : null}
               {!couponEdited && readyQuote?.couponCode ? (
-                <p className="text-xs text-gray-600">Đã áp dụng {readyQuote.couponCode}: giảm {formatVND(readyQuote.discountAmount)}</p>
+                <p className="text-xs text-ink-secondary">Đã áp dụng {readyQuote.couponCode}: giảm {formatVND(readyQuote.discountAmount)}</p>
               ) : null}
               {appliedCode ? <button type="button" className="text-xs underline" onClick={() => applyCoupon("")}>Bỏ mã giảm giá</button> : null}
               {availableCoupons && availableCoupons.length > 0 ? (
@@ -355,7 +355,7 @@ export default function CheckoutView() {
                     <button
                       key={c.id}
                       onClick={() => applyCoupon(c.code)}
-                      className="text-xs font-bold border border-dashed border-gray-300 rounded-full px-3 py-1.5 hover:border-[#003d29]"
+                      className="text-xs font-bold border border-dashed border-line-strong rounded-pill px-3 py-1.5 hover:border-primary"
                     >
                       {c.code}
                     </button>
@@ -373,41 +373,41 @@ export default function CheckoutView() {
                 </label>
               ))}
               {methodUnavailable ? <p role="alert">Phương thức đã chọn không còn khả dụng. Vui lòng chọn lại.</p> : null}
-              {chosenMethod === "BANK_TRANSFER_SIM" && !methodUnavailable ? <p className="text-sm text-amber-800">Mô phỏng – không chuyển tiền thật</p> : null}
+              {chosenMethod === "BANK_TRANSFER_SIM" && !methodUnavailable ? <p className="text-sm text-warning">Mô phỏng – không chuyển tiền thật</p> : null}
             </fieldset>
 
-            <div className="space-y-2 text-sm border-t pt-4">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Tạm tính</span>
-                <span className="font-bold">{readyQuote ? formatVND(readyQuote.subTotal) : "—"}</span>
+            <div className="space-y-2 border-t border-line pt-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted">Tạm tính</span>
+                <span className="text-right font-bold">{readyQuote ? formatVND(readyQuote.subTotal) : "—"}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Phí vận chuyển</span>
-                <span className="font-bold">{readyQuote ? formatVND(readyQuote.shippingFee) : "—"}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted">Phí vận chuyển</span>
+                <span className="text-right font-bold">{readyQuote ? formatVND(readyQuote.shippingFee) : "—"}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Giảm giá</span>
-                <span className="font-bold text-green-700">{formatDiscount(readyQuote?.discountAmount)}</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted">Giảm giá</span>
+                <span className="text-right font-bold text-success">{formatDiscount(readyQuote?.discountAmount)}</span>
               </div>
-              <div className="flex justify-between text-base font-extrabold">
+              <div className="flex justify-between gap-4 text-base font-extrabold">
                 <span>Tổng cộng</span>
-                <span>{readyQuote ? formatVND(readyQuote.totalAmount) : "—"}</span>
+                <span className="text-right">{readyQuote ? formatVND(readyQuote.totalAmount) : "—"}</span>
               </div>
             </div>
 
             {isValidating ? <p role="status" className="text-xs">Đang cập nhật báo giá...</p> : null}
             {quoteError && !isValidating ? (
-              <div className="space-y-1 text-xs text-red-600">
+              <div className="space-y-1 text-xs text-danger">
                 <p role="alert">{getOrderApiErrorMessage(quoteError, "Không tải được báo giá. Vui lòng thử lại.")}</p>
                 <button type="button" className="underline" disabled={locked} onClick={() => void reloadQuote().catch(() => undefined)}>Tải lại báo giá</button>
               </div>
             ) : null}
-            {formError ? <p role="alert" className="text-xs text-red-600">{formError}</p> : null}
+            {formError ? <p role="alert" className="text-xs text-danger">{formError}</p> : null}
 
             <button
               onClick={submit}
               disabled={placing || (!pending && (!readyQuote || couponEdited || cartUnavailable || methodUnavailable))}
-              className="w-full bg-[#003d29] text-white font-bold py-4 rounded-full text-sm disabled:opacity-50"
+              className="w-full rounded-pill bg-primary py-4 text-sm font-bold text-white transition-colors enabled:hover:bg-primary-hover disabled:opacity-50"
             >
               {placing ? "Đang đặt hàng..." : pending ? "Thử lại" : readyQuote ? `Đặt hàng • ${formatVND(readyQuote.totalAmount)}` : "Đặt hàng"}
             </button>

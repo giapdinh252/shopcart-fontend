@@ -23,7 +23,7 @@ export function CancelOrderButton({
     return (
       <button
         onClick={() => setConfirming(true)}
-        className="text-xs text-red-600 font-bold underline"
+        className="text-xs text-danger font-bold underline"
       >
         Hủy đơn hàng
       </button>
@@ -31,8 +31,8 @@ export function CancelOrderButton({
   }
 
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <span className="text-gray-600">Xác nhận hủy đơn này?</span>
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="text-ink-secondary">Xác nhận hủy đơn này?</span>
       <button
         onClick={async () => {
           try {
@@ -43,14 +43,14 @@ export function CancelOrderButton({
           }
         }}
         disabled={isMutating}
-        className="text-xs font-bold text-white bg-red-600 rounded-full px-4 py-1.5 disabled:opacity-40"
+        className="text-xs font-bold text-white bg-danger-solid rounded-pill px-4 py-1.5 disabled:opacity-40"
       >
         {isMutating ? "Đang hủy..." : "Xác nhận hủy"}
       </button>
       <button
         onClick={() => setConfirming(false)}
         disabled={isMutating}
-        className="text-xs font-bold border rounded-full px-4 py-1.5 disabled:opacity-40"
+        className="rounded-pill border border-line-strong bg-surface px-4 py-1.5 text-xs font-bold disabled:opacity-40"
       >
         Giữ đơn
       </button>

@@ -37,17 +37,17 @@ export function ProductCarouselSection({
 
   const scrollbar =
     appearance === "flash"
-      ? "[scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.5)_rgba(255,255,255,0.12)] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/40"
-      : "[scrollbar-width:thin] [scrollbar-color:#9ca3af_#f3f4f6] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-400 hover:[&::-webkit-scrollbar-thumb]:bg-gray-500";
+      ? "[scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.5)_rgba(255,255,255,0.12)] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-pill [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-white/40"
+      : "[scrollbar-width:thin] [scrollbar-color:var(--color-ink-muted)_var(--color-surface-inset)] [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:rounded-pill [&::-webkit-scrollbar-track]:bg-surface-inset [&::-webkit-scrollbar-thumb]:rounded-pill [&::-webkit-scrollbar-thumb]:bg-ink-muted hover:[&::-webkit-scrollbar-thumb]:bg-ink";
 
   return (
     <section
-      className={`w-full py-12 ${appearance === "flash" ? "bg-[#0b0b0b]" : "bg-white"}`}
+      className={`w-full py-12 ${appearance === "flash" ? "bg-surface-flash" : "bg-surface"}`}
     >
-      <div className="mx-auto max-w-7xl px-6 md:px-12">
+      <div className="page-container">
         <h2
           className={`mb-8 text-2xl font-extrabold md:text-3xl ${
-            appearance === "flash" ? "text-white" : "text-gray-900"
+            appearance === "flash" ? "text-white" : "text-ink"
           }`}
         >
           {title}
@@ -59,7 +59,7 @@ export function ProductCarouselSection({
           role="region"
           aria-label={title}
           onKeyDown={onKeyDown}
-          className={`flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#003d29] ${scrollbar}`}
+          className={`flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${scrollbar}`}
         >
           {products.map((product) => (
             <div

@@ -150,7 +150,7 @@ describe("ProductCard and QuickPurchaseModal", () => {
     expect(screen.getByText("5 màu")).toBeTruthy();
     expect(screen.queryByText("Màu sắc")).toBeNull();
     expect(screen.queryByText("Bộ nhớ")).toBeNull();
-    expect(screen.getByText("4.8 (121)")).toBeTruthy();
+    expect(screen.getByText("4,8 (121)")).toBeTruthy();
     expect(screen.getByLabelText("Đỏ")).toBeTruthy();
     const text = document.body.textContent ?? "";
     expect(text.indexOf("256GB")).toBeLessThan(text.indexOf("5 màu"));
@@ -190,7 +190,7 @@ describe("ProductCard and QuickPurchaseModal", () => {
     });
     renderCard(item);
     const chip = screen.getByTitle("M");
-    expect(chip.className).toContain("rounded-lg");
+    expect(chip.className).toContain("rounded-badge");
     expect(screen.getByText("Chưa có đánh giá")).toBeTruthy();
     const text = document.body.textContent ?? "";
     expect(text.indexOf("XL")).toBeLessThan(text.indexOf("4 màu"));

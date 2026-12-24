@@ -174,7 +174,7 @@ describe("F3-03 checkout with real data hooks", () => {
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Tải lại báo giá" }));
     await readyToOrder();
-    fireEvent.change(screen.getByPlaceholderText("Nhập mã coupon"), { target: { value: "sale10" } });
+    fireEvent.change(screen.getByPlaceholderText("Nhập mã giảm giá"), { target: { value: "sale10" } });
     expect(orderButton().disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Áp dụng" }));
     expect(orderButton().disabled).toBe(true);

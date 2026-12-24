@@ -11,7 +11,7 @@ export default function CheckoutItemImage({ name, image, fallback }: {
   const src = [image, fallback].find((url) => url?.trim() && !failed.includes(url));
 
   return (
-    <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#F7F7F7]">
+    <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-card bg-surface-muted">
       {src ? (
         <Image
           key={src}
@@ -24,7 +24,7 @@ export default function CheckoutItemImage({ name, image, fallback }: {
         />
       ) : (
         <span role="img" aria-label={`${name} chưa có ảnh`}>
-          <ImageOff aria-hidden="true" className="h-5 w-5 text-gray-400" />
+          <ImageOff aria-hidden="true" className="h-5 w-5 text-ink-muted" />
         </span>
       )}
     </div>

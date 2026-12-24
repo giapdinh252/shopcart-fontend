@@ -43,12 +43,12 @@ export default function ProfileView() {
   if (!isHydrated) return <div className="p-10 text-center">Đang tải...</div>;
   if (!isAuthenticated) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
+      <div className="page-container [--page-max:48rem] space-y-4 py-16 text-center">
         <h1 className="text-2xl font-extrabold">Hồ sơ cá nhân</h1>
-        <p className="text-sm text-gray-500">Vui lòng đăng nhập để xem hồ sơ.</p>
+        <p className="text-sm text-ink-muted">Vui lòng đăng nhập để xem hồ sơ.</p>
         <button
           onClick={() => openAuthModal("login")}
-          className="bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full"
+          className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill"
         >
           Đăng nhập
         </button>
@@ -117,38 +117,38 @@ export default function ProfileView() {
   };
 
   return (
-    <div className="w-full bg-[#FAFAFA] min-h-screen py-8">
-      <div className="max-w-5xl mx-auto px-6 space-y-6">
-        <nav className="text-xs text-gray-500 flex gap-2">
+    <div className="w-full bg-surface-muted min-h-screen py-8">
+      <div className="page-container [--page-max:64rem] space-y-6">
+        <nav className="flex gap-2 text-xs text-ink-muted">
           <Link href="/">Trang chủ</Link>
           <span>/</span>
-          <span className="font-bold text-gray-900">Hồ sơ cá nhân</span>
+          <span className="font-bold text-ink">Hồ sơ cá nhân</span>
         </nav>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-extrabold">Hồ sơ cá nhân</h1>
           <Link href="/orders" className="text-sm font-semibold underline">
             Đơn hàng của tôi
           </Link>
         </div>
 
-        {msg ? <p className="text-sm text-green-700">{msg}</p> : null}
-        {err ? <p className="text-sm text-red-600">{err}</p> : null}
+        {msg ? <p role="status" className="text-sm text-success">{msg}</p> : null}
+        {err ? <p role="alert" className="text-sm text-danger">{err}</p> : null}
 
-        <div className="bg-white rounded-3xl border p-6 space-y-4">
+        <div className="space-y-4 rounded-panel border border-line bg-surface p-5 sm:p-6">
           <h2 className="font-extrabold">Thông tin cơ bản</h2>
           {isLoading ? (
-            <p className="text-sm text-gray-500">Đang tải hồ sơ...</p>
+            <p className="text-sm text-ink-muted">Đang tải hồ sơ...</p>
           ) : (
             <>
-              <p className="text-xs text-gray-500">Email: {profile?.email ?? user?.email}</p>
+              <p className="break-all text-xs text-ink-muted">Email: {profile?.email ?? user?.email}</p>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold">Họ tên</label>
                   <input
                     value={info.fullName}
                     onChange={(e) => setInfo({ ...info, fullName: e.target.value })}
-                    className="w-full border rounded-xl px-4 py-3 text-sm"
+                    className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -156,23 +156,23 @@ export default function ProfileView() {
                   <input
                     value={info.phoneNumber}
                     onChange={(e) => setInfo({ ...info, phoneNumber: e.target.value })}
-                    className="w-full border rounded-xl px-4 py-3 text-sm"
+                    className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                   />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold">Avatar URL</label>
+                <label className="text-xs font-bold">Ảnh đại diện (URL)</label>
                 <input
                   value={info.avatarUrl}
                   onChange={(e) => setInfo({ ...info, avatarUrl: e.target.value })}
                   placeholder="https://..."
-                  className="w-full border rounded-xl px-4 py-3 text-sm"
+                  className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
                 />
               </div>
               <button
                 onClick={saveInfo}
                 disabled={saving}
-                className="bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full disabled:opacity-50"
+                className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill disabled:opacity-50"
               >
                 {saving ? "Đang lưu..." : "Lưu thay đổi"}
               </button>
@@ -180,27 +180,27 @@ export default function ProfileView() {
           )}
         </div>
 
-        <div className="bg-white rounded-3xl border p-6 space-y-4">
+        <div className="space-y-4 rounded-panel border border-line bg-surface p-5 sm:p-6">
           <h2 className="font-extrabold">Địa chỉ giao hàng</h2>
-          <div className="space-y-3">
+          <div className="space-y-3 border-t border-line pt-4">
             {(profile?.addresses ?? []).length === 0 ? (
-              <p className="text-sm text-gray-500">Chưa có địa chỉ nào.</p>
+              <p className="text-sm text-ink-muted">Chưa có địa chỉ nào.</p>
             ) : (
               (profile?.addresses ?? []).map((a) => (
-                <div key={a.id} className="border rounded-2xl p-4 flex justify-between gap-4">
-                  <div className="text-sm">
+                <div key={a.id} className="flex items-start justify-between gap-4 rounded-card border border-line p-4">
+                  <div className="min-w-0 flex-1 break-words text-sm">
                     <p className="font-bold">
                       {a.receiverName} • {a.phoneNumber}
                       {a.isDefault ? " (Mặc định)" : ""}
                     </p>
-                    <p className="text-gray-600">
+                    <p className="text-ink-secondary">
                       {a.detailAddress}, {a.ward}, {a.district}, {a.province}
                     </p>
                   </div>
                   <button
                     disabled={busyAddr === a.id}
                     onClick={() => delAddress(a.id)}
-                    className="text-xs text-red-600 font-semibold disabled:opacity-40"
+                    className="shrink-0 text-xs font-semibold text-danger disabled:opacity-40"
                   >
                     Xóa
                   </button>
@@ -209,12 +209,12 @@ export default function ProfileView() {
             )}
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4 border-t pt-4">
+          <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
             {(
               [
                 ["receiverName", "Người nhận"],
-                ["phoneNumber", "SĐT"],
-                ["province", "Tỉnh/TP"],
+                ["phoneNumber", "Số điện thoại"],
+                ["province", "Tỉnh/Thành phố"],
                 ["district", "Quận/Huyện"],
                 ["ward", "Phường/Xã"],
               ] as const
@@ -224,20 +224,20 @@ export default function ProfileView() {
                 value={addr[k] as string}
                 onChange={(e) => setAddr({ ...addr, [k]: e.target.value })}
                 placeholder={label}
-                className="border rounded-xl px-4 py-3 text-sm"
+                className="rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
               />
             ))}
             <input
               value={addr.detailAddress}
               onChange={(e) => setAddr({ ...addr, detailAddress: e.target.value })}
               placeholder="Địa chỉ chi tiết"
-              className="border rounded-xl px-4 py-3 text-sm sm:col-span-2"
+              className="rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:col-span-2 sm:text-sm"
             />
           </div>
           <button
             onClick={submitAddress}
             disabled={adding}
-            className="border border-[#003d29] text-[#003d29] text-sm font-bold px-6 py-3 rounded-full disabled:opacity-50"
+            className="w-full rounded-pill border border-primary px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-50 sm:w-auto"
           >
             {adding ? "Đang thêm..." : "Thêm địa chỉ"}
           </button>

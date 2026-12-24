@@ -41,7 +41,7 @@ export default function GoogleCallbackView() {
         <p role="status">Đang hoàn tất đăng nhập Google...</p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -68,7 +68,7 @@ export default function GoogleCallbackView() {
             }
           }}
         >
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-ink-secondary">
             Email Google đã có tài khoản. Nhập mật khẩu hiện tại để xác nhận
             liên kết. Sau đó bạn có thể đăng nhập bằng Google hoặc mật khẩu.
           </p>
@@ -85,11 +85,11 @@ export default function GoogleCallbackView() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="w-full border rounded-xl px-4 py-3"
+            className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
           />
           <button
             disabled={busy}
-            className="w-full bg-black text-white rounded-xl py-3 disabled:opacity-50"
+            className="w-full bg-primary text-white rounded-control py-3 transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             {busy ? "Đang liên kết..." : "Xác nhận liên kết Google"}
           </button>

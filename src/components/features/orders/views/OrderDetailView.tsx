@@ -61,22 +61,22 @@ export default function OrderDetailView() {
   };
 
   return (
-    <div className="w-full bg-[#FAFAFA] min-h-screen py-8">
-      <div className="max-w-4xl mx-auto px-6 space-y-6">
+    <div className="w-full bg-surface-muted min-h-screen py-8">
+      <div className="page-container [--page-max:56rem] space-y-6">
         <OrdersBreadcrumb
           trail={
             <>
               <Link href="/orders">Đơn hàng</Link>
               <span>/</span>
-              <span className="font-bold text-gray-900">Chi tiết</span>
+              <span className="font-bold text-ink">Chi tiết</span>
             </>
           }
         />
 
         {isLoading ? (
-          <OrderDetailSkeleton />
+          <OrderDetailSkeleton embedded />
         ) : !order ? (
-          <div className="bg-white rounded-3xl p-10 text-center space-y-3">
+          <div className="bg-surface rounded-panel p-10 text-center space-y-3">
             <p className="font-bold">Không tìm thấy đơn hàng</p>
             <button
               onClick={() => router.push("/orders")}
@@ -93,19 +93,19 @@ export default function OrderDetailView() {
                 <button type="button" onClick={refresh} className="underline">Thử lại</button>
               </p>
             ) : null}
-            <div className="bg-white border rounded-3xl p-6 space-y-2">
-              <div className="flex justify-between">
-                <h1 className="text-xl font-extrabold">{order.orderCode}</h1>
+            <div className="space-y-2 rounded-panel border border-line bg-surface p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h1 className="min-w-0 break-words text-xl font-extrabold">{order.orderCode}</h1>
                 {order.status === "PENDING" && order.paymentMethod === "MOMO" && payment?.status !== "SUCCESS" ? (
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Chờ thanh toán</span>
+                  <span className="shrink-0 rounded-pill bg-warning-surface px-3 py-1 text-xs font-bold text-warning">Chờ thanh toán</span>
                 ) : <OrderStatusBadge
                   status={order.status}
                 />}
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-ink-muted">
                 Đặt lúc {formatDateVI(order.createdAt)}
               </p>
-              {msg ? <p className="text-sm text-gray-700">{msg}</p> : null}
+              {msg ? <p className="text-sm text-ink-secondary">{msg}</p> : null}
               {payment?.status !== "SUCCESS" && (order.paymentMethod !== "MOMO" || !payment || paymentError) ? (
                 <CancelOrderButton
                   status={order.status}

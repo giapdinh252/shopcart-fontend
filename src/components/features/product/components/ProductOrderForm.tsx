@@ -38,22 +38,22 @@ export function ProductOrderForm({
   return (
     <div className="space-y-6">
       {/* 1. Chọn số lượng & Số lượng còn lại */}
-      <div className="flex items-center gap-6">
-        <div className="flex items-center justify-between bg-gray-100 rounded-full px-4 py-2 w-36">
+      <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+        <div className="flex w-36 items-center justify-between rounded-pill bg-surface-inset px-4 py-2">
           <button
             type="button"
             onClick={() => setQuantity((prev) => clampQty(prev - 1))}
             disabled={isOutOfStock}
-            className="text-gray-600 hover:text-black transition-colors disabled:opacity-40"
+            className="text-ink-secondary hover:text-ink transition-colors disabled:opacity-40"
           >
             <Minus className="w-4 h-4" />
           </button>
-          <span className="font-bold text-sm text-gray-900">{quantity}</span>
+          <span className="font-bold text-sm text-ink">{quantity}</span>
           <button
             type="button"
             onClick={() => setQuantity((prev) => clampQty(prev + 1))}
             disabled={isOutOfStock || quantity >= maxQty}
-            className="text-gray-600 hover:text-black transition-colors disabled:opacity-40"
+            className="text-ink-secondary hover:text-ink transition-colors disabled:opacity-40"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -61,27 +61,27 @@ export function ProductOrderForm({
 
         <div className="text-xs">
           {isOutOfStock ? (
-            <p className="text-gray-900 font-bold text-red-600">Hết hàng</p>
+            <p className="text-ink font-bold text-danger">Hết hàng</p>
           ) : (
-            <p className="text-gray-900">
+            <p className="text-ink">
               Chỉ còn{" "}
-              <span className="font-bold text-amber-600">
+              <span className="font-bold text-warning">
                 {stockCount} sản phẩm
               </span>{" "}
               {selectedVariant ? "cho phiên bản này" : "trong kho"}!
             </p>
           )}
-          <p className="text-gray-500">Đừng bỏ lỡ</p>
+          <p className="text-ink-muted">Đừng bỏ lỡ</p>
         </div>
       </div>
 
       {/* 2. CTA Buttons */}
-      <div className="flex items-center gap-4 pt-2">
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:gap-4">
         <button
           type="button"
           disabled={isOutOfStock || isBuyingNow}
           onClick={() => onBuyNow?.(quantity)}
-          className="flex-1 bg-[#003d29] hover:bg-[#002b1d] text-white font-semibold py-3.5 px-6 rounded-full transition-all active:scale-95 shadow-sm text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex-1 rounded-pill bg-primary px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {isBuyingNow ? "Đang xử lý..." : "Mua ngay"}
         </button>
@@ -89,47 +89,47 @@ export function ProductOrderForm({
           type="button"
           disabled={isOutOfStock || isBusy}
           onClick={() => onAddToCart?.(quantity)}
-          className="flex-1 border border-[#003d29] text-[#003d29] hover:bg-[#003d29] hover:text-white font-semibold py-3.5 px-6 rounded-full transition-all active:scale-95 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex-1 rounded-pill border border-primary px-6 py-3.5 text-sm font-semibold text-primary transition-all hover:bg-primary hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {isBusy ? "Đang xử lý..." : "Thêm vào giỏ"}
         </button>
       </div>
       {error ? (
-        <p className="text-xs text-red-600 font-medium pt-1">{error}</p>
+        <p className="text-xs text-danger font-medium pt-1">{error}</p>
       ) : null}
 
       {/* 3. Khối giao hàng & đổi trả */}
-      <div className="border border-gray-200 rounded-2xl p-5 space-y-4 pt-4 mt-6">
+      <div className="border border-line rounded-card p-5 space-y-4 pt-4 mt-6">
         <div className="flex items-start gap-4">
-          <div className="p-2 text-amber-600">
+          <div className="p-2 text-warning">
             <Truck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="font-bold text-sm text-gray-900">
+            <h4 className="font-bold text-sm text-ink">
               Miễn phí vận chuyển
             </h4>
             <button
               type="button"
-              className="text-xs text-gray-500 underline hover:text-gray-800"
+              className="text-xs text-ink-muted underline hover:text-ink"
             >
               Nhập mã bưu điện để kiểm tra thời gian giao hàng
             </button>
           </div>
         </div>
 
-        <hr className="border-gray-100" />
+        <hr className="border-line" />
 
         <div className="flex items-start gap-4">
-          <div className="p-2 text-amber-600">
+          <div className="p-2 text-warning">
             <RotateCcw className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="font-bold text-sm text-gray-900">
+            <h4 className="font-bold text-sm text-ink">
               Đổi trả miễn phí
             </h4>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-ink-muted">
               Đổi trả miễn phí trong 30 ngày.{" "}
-              <button type="button" className="underline hover:text-gray-800">
+              <button type="button" className="underline hover:text-ink">
                 Chi tiết
               </button>
             </p>

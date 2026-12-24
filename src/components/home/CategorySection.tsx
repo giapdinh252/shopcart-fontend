@@ -53,8 +53,8 @@ const CATEGORIES = [
 
 export function CategorySection() {
   return (
-    <section className="py-12 px-6 md:px-16 max-w-7xl mx-auto">
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-8">
+    <section className="page-container py-12">
+      <h2 className="text-2xl md:text-3xl font-bold text-ink mb-8">
         Shop Our Top Categories
       </h2>
 
@@ -63,7 +63,7 @@ export function CategorySection() {
           <Link
             key={cat.id}
             href={`/categories/${cat.slug}`}
-            className={`group relative overflow-hidden rounded-2xl h-56 flex flex-col justify-between p-4 ${cat.bgColor} transition-transform hover:-translate-y-1.5 shadow-sm hover:shadow-md`}
+            className={`group relative overflow-hidden rounded-card h-56 flex flex-col justify-between p-4 ${cat.bgColor} transition-transform hover:-translate-y-1.5 shadow-sm hover:shadow-md`}
           >
             {/* Tên category trên đầu */}
             <span className="text-white font-bold text-lg tracking-wide z-10">

@@ -7,7 +7,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
       className={cn(
-        "text-xs font-bold px-3 py-1 rounded-full",
+        "text-xs font-bold px-3 py-1 rounded-pill",
         meta.tone,
       )}
     >

@@ -4,12 +4,12 @@ import { useState } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 
 const FILTER_OPTIONS = [
-  "Headphone Type",
-  "Price",
-  "Review",
-  "Color",
-  "Material",
-  "Offer",
+  "Loại tai nghe",
+  "Giá",
+  "Đánh giá",
+  "Màu sắc",
+  "Chất liệu",
+  "Ưu đãi",
 ];
 
 export function CategoryFilterBar() {
@@ -28,29 +28,29 @@ export function CategoryFilterBar() {
             key={filter}
             type="button"
             onClick={() => toggleFilter(filter)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F3F4F6] hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold transition-colors"
+            className="flex items-center gap-1.5 rounded-pill bg-surface-inset px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-line sm:text-sm"
           >
             <span>{filter}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-600" />
+            <ChevronDown className="w-3.5 h-3.5 text-ink-secondary" />
           </button>
         ))}
 
         <button
           type="button"
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E5E7EB] hover:bg-gray-300 text-gray-900 text-xs sm:text-sm font-bold transition-colors"
+          className="flex items-center gap-1.5 rounded-pill bg-line px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-line-strong sm:text-sm"
         >
-          <span>All Filters</span>
-          <SlidersHorizontal className="w-3.5 h-3.5 text-gray-700" />
+          <span>Tất cả bộ lọc</span>
+          <SlidersHorizontal className="w-3.5 h-3.5 text-ink-secondary" />
         </button>
       </div>
 
       <div>
         <button
           type="button"
-          className="flex items-center gap-2 px-4 py-2 rounded-full border border-gray-300 bg-white hover:border-gray-400 text-gray-800 text-xs sm:text-sm font-semibold transition-colors"
+          className="flex items-center gap-2 rounded-pill border border-line-strong bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-line-control sm:text-sm"
         >
-          <span>Sort by</span>
-          <ChevronDown className="w-3.5 h-3.5 text-gray-600" />
+          <span>Sắp xếp</span>
+          <ChevronDown className="w-3.5 h-3.5 text-ink-secondary" />
         </button>
       </div>
     </div>
