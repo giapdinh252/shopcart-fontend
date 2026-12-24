@@ -5,18 +5,21 @@ import type {
 } from "@/app/models/OrderModel";
 
 const STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
-  PENDING: { label: "Chờ xác nhận", tone: "bg-amber-100 text-amber-800" },
-  CONFIRMED: { label: "Đã xác nhận", tone: "bg-blue-100 text-blue-800" },
-  SHIPPING: { label: "Đang giao", tone: "bg-purple-100 text-purple-800" },
-  SHIPPED: { label: "Đang giao", tone: "bg-purple-100 text-purple-800" },
-  PROCESSING: { label: "Đang xử lý", tone: "bg-blue-100 text-blue-800" },
-  DELIVERED: { label: "Đã giao", tone: "bg-green-100 text-green-800" },
-  CANCELLED: { label: "Đã hủy", tone: "bg-gray-200 text-gray-600" },
+  PENDING: { label: "Chờ xác nhận", tone: "bg-warning-surface text-warning" },
+  CONFIRMED: { label: "Đã xác nhận", tone: "bg-info-surface text-info" },
+  SHIPPING: { label: "Đang giao", tone: "bg-primary-soft text-primary" },
+  SHIPPED: { label: "Đang giao", tone: "bg-primary-soft text-primary" },
+  PROCESSING: { label: "Đang xử lý", tone: "bg-info-surface text-info" },
+  DELIVERED: { label: "Đã giao", tone: "bg-success-surface text-success" },
+  CANCELLED: { label: "Đã hủy", tone: "bg-surface-inset text-ink-secondary" },
 };
 
 export function getOrderStatusMeta(status: OrderStatus): OrderStatusMeta {
   return (
-    STATUS_META[status] ?? { label: status, tone: "bg-gray-100 text-gray-800" }
+    STATUS_META[status] ?? {
+      label: status,
+      tone: "bg-surface-inset text-ink-secondary",
+    }
   );
 }
 

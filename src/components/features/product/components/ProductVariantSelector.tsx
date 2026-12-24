@@ -40,10 +40,10 @@ export function ProductVariantSelector({
         return (
           <div key={cfg.key} className="space-y-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-bold text-gray-900">
+              <span className="text-sm font-bold text-ink">
                 {cfg.label}:
               </span>
-              <span className="text-sm font-medium text-gray-600">
+              <span className="text-sm font-medium text-ink-secondary">
                 {activeValue || `Chọn ${cfg.label.toLowerCase()}`}
               </span>
             </div>
@@ -62,14 +62,14 @@ export function ProductVariantSelector({
                       aria-pressed={isSelected}
                       disabled={!available}
                       onClick={() => onSelect(cfg.key, value)}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                      className={`w-9 h-9 rounded-pill flex items-center justify-center transition-all ${
                         isSelected
-                          ? "ring-2 ring-[#003d29] ring-offset-2"
+                          ? "ring-2 ring-primary ring-offset-2"
                           : "hover:scale-105"
                       } ${!available ? "opacity-30 cursor-not-allowed" : ""}`}
                     >
                       <span
-                        className={`w-8 h-8 rounded-full border border-black/10 ${getColorClass(value)}`}
+                        className={`w-8 h-8 rounded-pill border border-black/10 ${getColorClass(value)}`}
                       />
                     </button>
                   );
@@ -88,17 +88,17 @@ export function ProductVariantSelector({
                       aria-pressed={isSelected}
                       disabled={!available}
                       onClick={() => onSelect(cfg.key, value)}
-                      className={`rounded-xl border text-sm font-semibold transition-all active:scale-95 ${
+                      className={`rounded-control border text-sm font-semibold transition-all active:scale-95 ${
                         plain ? "px-2 py-1" : "min-w-14 px-4 py-2"
                       } ${cfg.type === "box" ? "min-w-12 px-3" : ""} ${
                         isSelected
-                          ? "border-[#003d29] bg-[#003d29] text-white shadow-sm"
+                          ? "border-primary bg-primary text-white shadow-sm"
                           : plain
-                            ? "border-transparent bg-transparent text-gray-700 hover:text-gray-900"
-                            : "border-gray-300 bg-white text-gray-800 hover:border-gray-900"
+                            ? "border-transparent bg-transparent text-ink-secondary hover:text-ink"
+                            : "border-line-strong bg-surface text-ink hover:border-primary"
                       } ${
                         !available
-                          ? "opacity-40 cursor-not-allowed line-through hover:border-gray-300"
+                          ? "opacity-40 cursor-not-allowed line-through hover:border-line-strong"
                           : ""
                       }`}
                     >

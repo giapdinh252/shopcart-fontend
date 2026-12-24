@@ -54,52 +54,52 @@ export function OrderPaymentSection({
     const cancelled = payment.status === "PENDING" && payment.gatewayResultCode === 1006;
     const pending = payment.status === "PENDING" && !payment.hasLateReceipt;
     return (
-      <section className="mt-6 space-y-5 border-t pt-6" aria-label="Thanh toán MoMo">
+      <section className="mt-6 space-y-5 border-t border-line pt-6" aria-label="Thanh toán MoMo">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-extrabold">Thanh toán MoMo</h2>
-          {cancelled ? <span role="status" className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">Đã hủy thanh toán</span> : <span role="status">{status}</span>}
+          {cancelled ? <span role="status" className="rounded-pill bg-danger-surface px-3 py-1 text-xs font-bold text-danger">Đã hủy thanh toán</span> : <span role="status">{status}</span>}
         </div>
         {cancelled ? (
           <>
-            <p className="flex items-center gap-2 font-semibold text-red-600"><CircleX size={20} aria-hidden="true" />Bạn đã hủy giao dịch thanh toán</p>
-            <p className="text-sm text-gray-700">{payment.canStart ? "Bạn có thể thanh toán lại trước khi đơn hàng hết hạn." : "Hiện không thể mở lại thanh toán cho đơn này."}</p>
+            <p className="flex items-center gap-2 font-semibold text-danger"><CircleX size={20} aria-hidden="true" />Bạn đã hủy giao dịch thanh toán</p>
+            <p className="text-sm text-ink-secondary">{payment.canStart ? "Bạn có thể thanh toán lại trước khi đơn hàng hết hạn." : "Hiện không thể mở lại thanh toán cho đơn này."}</p>
           </>
         ) : pending && payment.gatewayResultCode ? (
-          <p className="text-sm text-red-600">MoMo chưa hoàn tất thanh toán (mã {payment.gatewayResultCode}).</p>
+          <p className="text-sm text-danger">MoMo chưa hoàn tất thanh toán (mã {payment.gatewayResultCode}).</p>
         ) : null}
         {payment.hasLateReceipt ? <p>Đã ghi nhận thanh toán đến muộn; đơn không được mở lại và cần đối soát.</p> : null}
-        {payment.hasAdditionalReceipt ? <p className="text-sm text-amber-800">Có giao dịch thanh toán bổ sung cần đối soát; đơn chỉ được xác nhận một lần.</p> : null}
+        {payment.hasAdditionalReceipt ? <p className="text-sm text-warning">Có giao dịch thanh toán bổ sung cần đối soát; đơn chỉ được xác nhận một lần.</p> : null}
         {payment.transactionId ? <p className="break-all text-sm">Mã giao dịch: <code>{payment.transactionId}</code></p> : null}
         <dl className="space-y-4 text-sm">
-          <div className="flex items-center justify-between gap-4"><dt className="text-gray-500">Số tiền</dt><dd className="font-bold">{formatVND(payment.amount)}</dd></div>
-          {payment.expiresAt && pending ? <div className="flex items-center justify-between gap-4"><dt className="text-gray-500">Hạn thanh toán</dt><dd className="text-right font-bold">{formatDateVI(payment.expiresAt)}</dd></div> : null}
+          <div className="flex flex-wrap items-center justify-between gap-2"><dt className="text-ink-muted">Số tiền</dt><dd className="text-right font-bold">{formatVND(payment.amount)}</dd></div>
+          {payment.expiresAt && pending ? <div className="flex flex-wrap items-center justify-between gap-2"><dt className="text-ink-muted">Hạn thanh toán</dt><dd className="text-right font-bold">{formatDateVI(payment.expiresAt)}</dd></div> : null}
         </dl>
         {pending ? (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {payment.canStart ? <button type="button" disabled={isMutating} onClick={() => void openMomo()} className="min-h-12 flex-1 rounded-2xl bg-[#003d29] px-6 py-3 font-bold text-white disabled:opacity-50">{isMutating ? "Đang mở..." : cancelled ? "Thanh toán lại" : "Mở MoMo sandbox"}</button> : null}
-            {cancelAction ? <div className="rounded-2xl border border-red-200 px-4 py-3 text-center">{cancelAction}</div> : null}
+            {payment.canStart ? <button type="button" disabled={isMutating} onClick={() => void openMomo()} className="min-h-12 flex-1 rounded-pill bg-primary px-6 py-3 font-bold text-white transition-colors enabled:hover:bg-primary-hover disabled:opacity-50">{isMutating ? "Đang mở..." : cancelled ? "Thanh toán lại" : "Mở MoMo sandbox"}</button> : null}
+            {cancelAction ? <div className="rounded-card border border-danger-line px-4 py-3 text-center">{cancelAction}</div> : null}
           </div>
         ) : null}
-        {pending ? <p className="text-sm text-gray-500">Đơn hàng sẽ tự động xác nhận sau khi thanh toán thành công.</p> : null}
-        {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
+        {pending ? <p className="text-sm text-ink-muted">Đơn hàng sẽ tự động xác nhận sau khi thanh toán thành công.</p> : null}
+        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       </section>
     );
   }
 
   return (
     <section
-      className="mt-6 space-y-2 border-t pt-6"
+      className="mt-6 space-y-2 border-t border-line pt-6"
       aria-label="Thanh toán"
     >
       <h2 className="font-extrabold">{paymentMethodLabels[payment.method]}</h2>
       {payment.method === "BANK_TRANSFER_SIM" ? (
-        <p className="font-semibold text-amber-800">
+        <p className="font-semibold text-warning">
           Mô phỏng – không chuyển tiền thật
         </p>
       ) : null}
       <p role="status">{status}</p>
       {payment.hasLateReceipt ? <p>Đã ghi nhận thanh toán đến muộn; đơn không được mở lại và cần đối soát.</p> : null}
-      {payment.transactionId ? <p>Mã giao dịch: <code>{payment.transactionId}</code></p> : null}
+      {payment.transactionId ? <p className="break-all">Mã giao dịch: <code>{payment.transactionId}</code></p> : null}
       <p>Số tiền: {formatVND(payment.amount)}</p>
       {payment.method === "BANK_TRANSFER_SIM" ? (
         <p className="break-all">

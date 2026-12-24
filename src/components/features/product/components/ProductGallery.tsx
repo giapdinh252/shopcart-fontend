@@ -51,7 +51,7 @@ export function ProductGallery({
 
   if (images.length === 0) {
     return (
-      <div className="relative w-full aspect-square bg-[#F7F7F7] rounded-3xl flex items-center justify-center text-sm text-gray-400">
+      <div className="relative w-full aspect-square bg-surface-muted rounded-panel flex items-center justify-center text-sm text-ink-muted">
         Chưa có hình ảnh
       </div>
     );
@@ -60,7 +60,7 @@ export function ProductGallery({
   return (
     <div className="space-y-4">
       <div
-        className="relative w-full aspect-square bg-[#F7F7F7] rounded-3xl overflow-hidden flex items-center justify-center p-8 group cursor-zoom-in"
+        className="relative w-full aspect-square bg-surface-muted rounded-panel overflow-hidden flex items-center justify-center p-8 group cursor-zoom-in"
         onMouseEnter={() => setZoomed(true)}
         onMouseLeave={() => setZoomed(false)}
       >
@@ -76,12 +76,12 @@ export function ProductGallery({
         />
 
         {discountPercent > 0 && (
-          <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+          <span className="absolute top-4 left-4 bg-danger-solid text-white text-xs font-bold px-3 py-1.5 rounded-pill">
             -{discountPercent}%
           </span>
         )}
         {outOfStock && (
-          <span className="absolute top-4 right-4 bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+          <span className="absolute top-4 right-4 bg-ink text-white text-xs font-bold px-3 py-1.5 rounded-pill">
             Hết hàng
           </span>
         )}
@@ -95,7 +95,7 @@ export function ProductGallery({
                 e.stopPropagation();
                 goTo(-1);
               }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-white"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-pill bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-surface"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -106,7 +106,7 @@ export function ProductGallery({
                 e.stopPropagation();
                 goTo(1);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-pill bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-surface"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -129,10 +129,10 @@ export function ProductGallery({
                 onClick={() => onSelectImage(thumbSrc)}
                 aria-label={`Xem ảnh ${index + 1}`}
                 aria-current={isSelected}
-                className={`relative aspect-square w-[72px] h-[72px] md:w-[88px] md:h-[88px] shrink-0 snap-start rounded-2xl bg-[#F7F7F7] overflow-hidden p-2 transition-all border-2 ${
+                className={`relative aspect-square w-[72px] h-[72px] md:w-[88px] md:h-[88px] shrink-0 snap-start rounded-card bg-surface-muted overflow-hidden p-2 transition-all border-2 ${
                   isSelected
-                    ? "border-[#003d29]"
-                    : "border-transparent hover:border-gray-300"
+                    ? "border-primary"
+                    : "border-transparent hover:border-line-strong"
                 }`}
               >
                 <Image

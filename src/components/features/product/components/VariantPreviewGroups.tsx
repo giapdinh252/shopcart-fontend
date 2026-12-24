@@ -9,10 +9,10 @@ export function VariantPreviewGroups({
   appearance?: "light" | "flash";
 }) {
   if (groups.length === 0) return null;
-  const muted = appearance === "flash" ? "text-white/70" : "text-gray-600";
+  const muted = appearance === "flash" ? "text-white/70" : "text-ink-secondary";
   const chipBorder =
-    appearance === "flash" ? "border-white/25" : "border-gray-300";
-  const textMuted = appearance === "flash" ? "text-white/60" : "text-gray-500";
+    appearance === "flash" ? "border-white/25" : "border-line-strong";
+  const textMuted = appearance === "flash" ? "text-white/60" : "text-ink-muted";
   // Size/storage chips come first; colour swatches sit underneath.
   const ordered = [...groups].sort(
     (a, b) =>
@@ -35,24 +35,24 @@ export function VariantPreviewGroups({
                     key={value}
                     title={value}
                     aria-label={value}
-                    className={`h-5 w-5 shrink-0 rounded-full border border-black/10 ${getColorClass(value)}`}
+                    className={`h-5 w-5 shrink-0 rounded-pill border border-black/10 ${getColorClass(value)}`}
                   />
                 ) : (
                   <span
                     key={value}
                     title={value}
-                    className={`shrink-0 rounded-lg border px-1.5 py-0.5 text-[10px] font-semibold leading-4 ${chipBorder} ${muted}`}
+                    className={`shrink-0 rounded-badge border px-1.5 py-0.5 text-xs font-semibold leading-4 ${chipBorder} ${muted}`}
                   >
                     {value}
                   </span>
                 ),
               )}
               {group.displayType === "swatch" ? (
-                <span className={`shrink-0 text-[10px] ${textMuted}`}>
+                <span className={`shrink-0 text-xs ${textMuted}`}>
                   {group.totalValues} màu
                 </span>
               ) : overflow > 0 ? (
-                <span className={`shrink-0 text-[10px] ${textMuted}`}>
+                <span className={`shrink-0 text-xs ${textMuted}`}>
                   +{overflow}
                 </span>
               ) : null}

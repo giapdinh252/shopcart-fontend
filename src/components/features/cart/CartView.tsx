@@ -25,12 +25,12 @@ export default function CartView() {
 
   if (!isAuthenticated) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
+      <div className="page-container [--page-max:48rem] space-y-4 py-16 text-center">
         <h1 className="text-2xl font-extrabold">Giỏ hàng của bạn</h1>
-        <p className="text-sm text-gray-500">Vui lòng đăng nhập để xem giỏ hàng.</p>
+        <p className="text-sm text-ink-muted">Vui lòng đăng nhập để xem giỏ hàng.</p>
         <button
           onClick={() => openAuthModal("login")}
-          className="bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full"
+          className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill"
         >
           Đăng nhập
         </button>
@@ -54,12 +54,12 @@ export default function CartView() {
   };
 
   return (
-    <div className="w-full bg-[#FAFAFA] min-h-screen py-8">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <nav className="text-xs text-gray-500 font-medium mb-6 flex items-center gap-2">
-          <Link href="/" className="hover:text-gray-800">Trang chủ</Link>
+    <div className="w-full bg-surface-muted min-h-screen py-8">
+      <div className="page-container">
+        <nav className="text-xs text-ink-muted font-medium mb-6 flex items-center gap-2">
+          <Link href="/" className="hover:text-ink">Trang chủ</Link>
           <span>/</span>
-          <span className="text-gray-900 font-bold">Giỏ hàng</span>
+          <span className="text-ink font-bold">Giỏ hàng</span>
         </nav>
 
         <h1 className="text-2xl font-extrabold mb-6">
@@ -67,18 +67,18 @@ export default function CartView() {
         </h1>
 
         {error ? (
-          <p className="mb-4 text-sm text-red-600 font-medium">{error}</p>
+          <p className="mb-4 text-sm text-danger font-medium">{error}</p>
         ) : null}
 
         {isLoading ? (
-          <p className="text-sm text-gray-500">Đang tải giỏ hàng...</p>
+          <p className="text-sm text-ink-muted">Đang tải giỏ hàng...</p>
         ) : enriched.length === 0 ? (
-          <div className="bg-white rounded-3xl p-10 text-center space-y-3">
+          <div className="bg-surface rounded-panel p-10 text-center space-y-3">
             <p className="font-bold">Giỏ hàng trống</p>
-            <p className="text-sm text-gray-500">Hãy khám phá sản phẩm và thêm vào giỏ.</p>
+            <p className="text-sm text-ink-muted">Hãy khám phá sản phẩm và thêm vào giỏ.</p>
             <Link
               href="/"
-              className="inline-block bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full"
+              className="inline-block bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill"
             >
               Tiếp tục mua sắm
             </Link>
@@ -87,28 +87,28 @@ export default function CartView() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-8 space-y-4">
               {loadingDetails ? (
-                <p className="text-xs text-gray-500">Đang tải chi tiết sản phẩm...</p>
+                <p className="text-xs text-ink-muted">Đang tải chi tiết sản phẩm...</p>
               ) : null}
               {enriched.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white border border-gray-200 rounded-3xl p-4 md:p-5 flex gap-4 items-center"
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-panel border border-line bg-surface p-4 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center md:p-5"
                 >
-                  <div className="relative w-20 h-20 bg-[#F7F7F7] rounded-2xl overflow-hidden shrink-0">
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-card bg-surface-muted">
                     {item.image ? (
                       <Image src={item.image} alt={item.name} fill className="object-contain p-1" />
                     ) : null}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm truncate">{item.name}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="line-clamp-2 text-sm font-bold">{item.name}</p>
+                    <p className="break-words text-xs text-ink-muted">
                       {item.variantLabel || item.sku}
                     </p>
                     <p className="text-sm font-extrabold mt-1">
                       {formatVND(item.price)}
                     </p>
                     <div className="flex items-center gap-3 mt-2">
-                      <div className="flex items-center bg-gray-100 rounded-full px-3 py-1.5 gap-3">
+                      <div className="flex items-center bg-surface-inset rounded-pill px-3 py-1.5 gap-3">
                         <button
                           disabled={busyId === item.id}
                           onClick={() =>
@@ -138,43 +138,43 @@ export default function CartView() {
                       <button
                         disabled={busyId === item.id}
                         onClick={() => run(item.id, () => remove(item.id))}
-                        className="text-red-600 text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+                        className="text-danger text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
                       >
                         <Trash2 className="w-4 h-4" /> Xóa
                       </button>
                     </div>
                   </div>
-                  <div className="text-right font-extrabold text-sm shrink-0">
+                  <div className="col-span-2 text-right text-sm font-extrabold md:col-span-1 md:shrink-0">
                     {formatVND(item.lineTotal)}
                   </div>
                 </div>
               ))}
               <button
                 onClick={() => run("clear", () => clear())}
-                className="text-xs text-gray-500 underline"
+                className="text-xs text-ink-muted underline"
               >
                 Xóa toàn bộ giỏ
               </button>
             </div>
 
-            <div className="lg:col-span-4 bg-white border border-gray-200 rounded-3xl p-6 space-y-4">
+            <div className="lg:col-span-4 bg-surface border border-line rounded-panel p-6 space-y-4">
               <h2 className="font-extrabold text-lg">Tóm tắt</h2>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Tạm tính</span>
+                <span className="text-ink-muted">Tạm tính</span>
                 <span className="font-bold">{formatVND(subTotal)}</span>
               </div>
-              <p className="text-xs text-gray-500">
-                Phí ship 30.000đ + giảm giá coupon sẽ tính ở bước thanh toán.
+              <p className="text-xs text-ink-muted">
+                Phí vận chuyển và mã giảm giá sẽ được tính ở bước thanh toán.
               </p>
               <button
                 onClick={() => router.push("/checkout")}
-                className="w-full bg-[#003d29] text-white font-bold py-3.5 rounded-full text-sm"
+                className="w-full rounded-pill bg-primary py-3.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover"
               >
                 Tiến hành đặt hàng
               </button>
               <Link
                 href="/"
-                className="block text-center text-xs font-semibold text-gray-600 underline"
+                className="block text-center text-xs font-semibold text-ink-secondary underline"
               >
                 Tiếp tục mua sắm
               </Link>

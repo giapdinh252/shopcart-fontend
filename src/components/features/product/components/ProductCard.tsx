@@ -16,7 +16,7 @@ import {
 import { VariantPreviewGroups } from "./VariantPreviewGroups";
 import { QuickPurchaseModal } from "./QuickPurchaseModal";
 
-import { formatVND } from "@/utils/format";
+import { formatRating, formatVND } from "@/utils/format";
 
 export function ProductCard({
   product,
@@ -76,18 +76,18 @@ export function ProductCard({
 
   const flashTheme = appearance === "flash";
   const surface = flashTheme
-    ? "bg-[#111111] text-white border-white/10"
-    : "bg-white text-gray-900 border-gray-200";
-  const muted = flashTheme ? "text-white/60" : "text-gray-500";
+    ? "bg-surface-flash text-white border-white/10"
+    : "bg-surface text-ink border-line";
+  const muted = flashTheme ? "text-white/60" : "text-ink-muted";
   const primary = flashTheme
-    ? "bg-red-600 hover:bg-red-700 text-white"
-    : "bg-[#003d29] hover:bg-[#002b1d] text-white";
+    ? "bg-danger-solid hover:bg-danger text-white"
+    : "bg-primary hover:bg-primary-hover text-white";
   const secondary = flashTheme
     ? "border-white/30 text-white hover:border-white"
-    : "border-gray-300 text-gray-800 hover:border-gray-900";
+    : "border-line-strong text-ink hover:border-line-control";
   const actionPill = flashTheme
     ? "bg-white/15 text-white hover:bg-white/25"
-    : "bg-white/90 text-gray-700 shadow-sm hover:bg-white";
+    : "bg-white/90 text-ink-secondary shadow-sm hover:bg-surface";
 
   const openBuy = () => {
     if (outOfStock) return;
@@ -143,16 +143,22 @@ export function ProductCard({
   };
 
   const status = error || notice || message;
-  const statusTone = error ? "text-red-500" : flashTheme ? "text-white/70" : "text-emerald-600";
+  const statusTone = error
+    ? flashTheme
+      ? "text-danger-on-dark"
+      : "text-danger"
+    : flashTheme
+      ? "text-white/70"
+      : "text-success";
   const rating = Number(product.ratingAvg) || 0;
 
   return (
     <article
-      className={`flex h-full w-full flex-col rounded-2xl border p-3 transition-shadow hover:shadow-md ${surface}`}
+      className={`flex h-full w-full flex-col rounded-card border p-3 transition-shadow hover:shadow-md ${surface}`}
     >
       <div
         ref={mediaRef}
-        className="relative aspect-square w-full overflow-hidden rounded-2xl bg-white"
+        className="relative aspect-square w-full overflow-hidden rounded-card bg-surface"
       >
         {imageOk ? (
           <Image
@@ -170,23 +176,23 @@ export function ProductCard({
             aria-label={`${product.name} chưa có ảnh`}
             className="grid h-full w-full place-items-center"
           >
-            <ImageOff className="h-8 w-8 text-gray-300" aria-hidden="true" />
+            <ImageOff className="h-8 w-8 text-line-strong" aria-hidden="true" />
           </span>
         )}
 
         {flash ? (
-          <span className="absolute left-2 top-2 rounded-md bg-red-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+          <span className="absolute left-2 top-2 rounded-badge bg-danger-solid px-2 py-1 text-xs font-bold uppercase tracking-wide text-white">
             Flash Sale
           </span>
         ) : null}
 
-        <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/15 p-1 backdrop-blur-sm">
+        <div className="absolute right-2 top-2 flex items-center gap-1 rounded-pill bg-black/15 p-1 backdrop-blur-sm">
           <button
             type="button"
             onClick={share}
             aria-label="Chia sẻ sản phẩm"
             title="Chia sẻ"
-            className={`grid h-8 w-8 place-items-center rounded-full transition-colors ${actionPill}`}
+            className={`grid h-8 w-8 place-items-center rounded-pill transition-colors ${actionPill}`}
           >
             <Share2 className="h-4 w-4" />
           </button>
@@ -196,7 +202,7 @@ export function ProductCard({
             aria-label={saved ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
             title={saved ? "Bỏ lưu" : "Lưu"}
             aria-pressed={saved}
-            className={`grid h-8 w-8 place-items-center rounded-full transition-colors ${actionPill}`}
+            className={`grid h-8 w-8 place-items-center rounded-pill transition-colors ${actionPill}`}
           >
             <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
           </button>
@@ -223,7 +229,7 @@ export function ProductCard({
             <p className={`text-sm font-bold ${muted}`}>Hết hàng</p>
           ) : (
             <>
-              <p className={`text-lg font-extrabold ${flash ? "text-red-500" : ""}`}>
+              <p className={`text-lg font-extrabold ${flash ? "text-danger-on-dark" : ""}`}>
                 {showFrom ? "Từ " : ""}
                 {formatVND(price)}
               </p>
@@ -244,23 +250,23 @@ export function ProductCard({
                   <Star
                     key={index}
                     className={`h-3 w-3 ${
-                      index < Math.round(rating) ? "fill-current" : "text-gray-300"
+                      index < Math.round(rating) ? "fill-current" : "text-line-strong"
                     }`}
                   />
                 ))}
               </div>
-              <span className={`text-[11px] ${muted}`}>
-                {rating.toFixed(1)} ({product.reviewCount})
+              <span className={`text-xs ${muted}`}>
+                {formatRating(rating)} ({product.reviewCount})
               </span>
             </>
           ) : (
-            <span className={`text-[11px] ${muted}`}>Chưa có đánh giá</span>
+            <span className={`text-xs ${muted}`}>Chưa có đánh giá</span>
           )}
         </div>
 
         <p
           aria-live="polite"
-          className={`mt-1 h-4 truncate text-[11px] ${statusTone}`}
+          className={`mt-1 h-5 truncate text-xs ${statusTone}`}
         >
           {status}
         </p>
@@ -272,7 +278,7 @@ export function ProductCard({
             disabled={outOfStock || busy}
             aria-label="Thêm vào giỏ"
             title="Thêm vào giỏ"
-            className={`grid h-11 w-12 shrink-0 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${secondary}`}
+            className={`grid h-11 w-12 shrink-0 place-items-center rounded-pill border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${secondary}`}
           >
             <ShoppingCart className="h-4 w-4" />
           </button>
@@ -280,14 +286,14 @@ export function ProductCard({
             type="button"
             onClick={openBuy}
             disabled={outOfStock}
-            className={`h-11 flex-1 rounded-full text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${primary}`}
+            className={`h-11 flex-1 rounded-pill text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${primary}`}
           >
             {outOfStock ? "Hết hàng" : "Mua ngay"}
           </button>
         </div>
 
         {!hasSummary ? (
-          <p className={`mt-1 text-[10px] ${muted}`}>
+          <p className={`mt-1 text-xs ${muted}`}>
             Xem chi tiết để chọn phiên bản
           </p>
         ) : null}

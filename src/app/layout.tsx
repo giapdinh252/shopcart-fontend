@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans bg-[#FBFBFA] text-gray-900">
+      <body className="min-h-full flex flex-col">
         <SessionProvider>{children}<AuthModal /></SessionProvider>
       </body>
     </html>

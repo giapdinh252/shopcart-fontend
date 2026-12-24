@@ -2,10 +2,10 @@ import { ProductGridSkeleton } from "@/components/features/product/skeletons/Pro
 
 export function CategorySkeleton() {
   return (
-    <div className="w-full bg-white py-6 md:py-8">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <div className="w-full bg-surface py-6 md:py-8">
+      <div className="page-container">
         <div className="animate-pulse space-y-8">
-          <div className="h-[220px] md:h-[280px] rounded-2xl md:rounded-3xl bg-gray-100" />
+          <div className="h-[220px] rounded-card bg-surface-inset md:h-[280px] md:rounded-panel" />
           <ProductGridSkeleton count={8} />
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { Star, StarHalf } from "lucide-react";
-import { formatVND } from "@/utils/format";
+import { formatRating, formatVND } from "@/utils/format";
 
 interface ProductInfoProps {
   name: string;
@@ -19,19 +19,19 @@ function RatingStars({ rating }: { rating: number }) {
   const full = Math.floor(safe);
   const hasHalf = safe - full >= 0.5;
   return (
-    <div className="flex text-emerald-600">
+    <div className="flex text-success">
       {[...Array(5)].map((_, i) => {
         if (i < full)
           return <Star key={i} className="w-3.5 h-3.5 fill-current" />;
         if (i === full && hasHalf)
           return (
             <span key={i} className="relative w-3.5 h-3.5 inline-block">
-              <Star className="w-3.5 h-3.5 absolute inset-0 text-gray-300 fill-current" />
+              <Star className="w-3.5 h-3.5 absolute inset-0 text-line-strong fill-current" />
               <StarHalf className="w-3.5 h-3.5 absolute inset-0 fill-current" />
             </span>
           );
         return (
-          <Star key={i} className="w-3.5 h-3.5 text-gray-300 fill-current" />
+          <Star key={i} className="w-3.5 h-3.5 text-line-strong fill-current" />
         );
       })}
     </div>
@@ -53,60 +53,60 @@ export function ProductInfo({
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
           {name}
         </h1>
         {(sku || typeof stock === "number") && (
-          <p className="text-xs text-gray-500 font-medium flex flex-wrap gap-x-3 gap-y-1">
+          <p className="text-xs text-ink-muted font-medium flex flex-wrap gap-x-3 gap-y-1">
             {sku && <span>SKU: {sku}</span>}
             {typeof stock === "number" && (
-              <span className={stock > 0 ? "text-emerald-700" : "text-red-600"}>
+              <span className={stock > 0 ? "text-success" : "text-danger"}>
                 {stock > 0 ? `Còn ${stock} sản phẩm` : "Hết hàng"}
               </span>
             )}
           </p>
         )}
         {selectedSummary && (
-          <p className="text-xs font-semibold text-gray-700">
-            Đã chọn: <span className="text-gray-900">{selectedSummary}</span>
+          <p className="text-xs font-semibold text-ink-secondary">
+            Đã chọn: <span className="text-ink">{selectedSummary}</span>
           </p>
         )}
-        <p className="text-xs md:text-sm text-gray-600 leading-relaxed max-w-md">
+        <p className="text-xs md:text-sm text-ink-secondary leading-relaxed max-w-md">
           {description}
         </p>
 
         <div className="flex items-center gap-1.5 pt-1">
           <RatingStars rating={rating} />
-          <span className="text-xs text-gray-500 font-medium">
-            {Number(rating).toFixed(1)} ({reviewsCount})
+          <span className="text-xs text-ink-muted font-medium">
+            {formatRating(rating)} ({reviewsCount})
           </span>
         </div>
       </div>
 
-      <hr className="border-gray-200" />
+      <hr className="border-line" />
 
       <div className="space-y-1">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="text-2xl md:text-3xl font-bold text-gray-900">
+          <span className="text-2xl md:text-3xl font-bold text-ink">
             {formatVND(price, "Liên hệ")}
           </span>
           {originalPrice !== undefined && (
             <>
-              <span className="text-base text-gray-400 line-through font-medium">
+              <span className="text-base text-ink-muted line-through font-medium">
                 {formatVND(originalPrice)}
               </span>
-              <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">
+              <span className="rounded-pill bg-danger-surface px-2 py-1 text-xs font-bold text-danger">
                 -{discountPercent}%
               </span>
             </>
           )}
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-ink-muted">
           Giá đã bao gồm VAT. Miễn phí vận chuyển cho đơn từ 500K.
         </p>
       </div>
 
-      <hr className="border-gray-200" />
+      <hr className="border-line" />
     </div>
   );
 }

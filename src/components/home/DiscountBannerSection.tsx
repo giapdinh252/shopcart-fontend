@@ -53,9 +53,9 @@ const DISCOUNT_BANNERS: DiscountBanner[] = [
 
 export function DiscountBannerSection() {
   return (
-    <section className="w-full bg-white py-12">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">
+    <section className="w-full bg-surface py-12">
+      <div className="page-container">
+        <h2 className="text-2xl md:text-3xl font-extrabold text-ink mb-8">
           Get Up To 70% Off
         </h2>
 
@@ -64,10 +64,10 @@ export function DiscountBannerSection() {
             <Link
               key={banner.id}
               href={banner.link}
-              className={`group flex flex-col justify-between rounded-2xl overflow-hidden ${banner.bgColor} transition-transform hover:-translate-y-1 shadow-xs hover:shadow-md`}
+              className={`group flex flex-col justify-between rounded-card overflow-hidden ${banner.bgColor} transition-transform hover:-translate-y-1 shadow-xs hover:shadow-md`}
             >
               <div className="p-6 space-y-2">
-                <span className="block text-sm font-bold text-gray-800">
+                <span className="block text-sm font-bold text-ink">
                   Save
                 </span>
                 <div
@@ -78,7 +78,7 @@ export function DiscountBannerSection() {
                   </span>
                   {banner.saveAmount}
                 </div>
-                <p className="text-xs text-gray-600 font-medium leading-relaxed pt-2">
+                <p className="text-xs text-ink-secondary font-medium leading-relaxed pt-2">
                   {banner.description}
                 </p>
               </div>

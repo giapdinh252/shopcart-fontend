@@ -38,9 +38,9 @@ const SERVICES: ServiceItem[] = [
 
 export function ServicesSection() {
   return (
-    <section className="w-full bg-white py-12">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">
+    <section className="w-full bg-surface py-12">
+      <div className="page-container">
+        <h2 className="text-2xl md:text-3xl font-extrabold text-ink mb-8">
           Services To Help You Shop
         </h2>
 
@@ -49,13 +49,13 @@ export function ServicesSection() {
             <Link
               key={service.id}
               href={service.link}
-              className="group flex flex-col justify-between rounded-3xl bg-[#F6F7F8] overflow-hidden hover:shadow-lg transition-all duration-300"
+              className="group flex flex-col justify-between rounded-panel bg-surface-inset overflow-hidden hover:shadow-lg transition-all duration-300"
             >
               <div className="p-8 pb-6 space-y-3">
-                <h3 className="text-xl md:text-2xl font-black text-gray-900 leading-snug tracking-tight">
+                <h3 className="text-xl md:text-2xl font-black text-ink leading-snug tracking-tight">
                   {service.title}
                 </h3>
-                <p className="text-xs md:text-sm text-gray-600 leading-relaxed font-normal">
+                <p className="text-xs md:text-sm text-ink-secondary leading-relaxed font-normal">
                   {service.description}
                 </p>
               </div>

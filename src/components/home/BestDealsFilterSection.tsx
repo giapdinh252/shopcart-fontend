@@ -42,9 +42,9 @@ export function BestDealsFilterSection() {
   };
 
   return (
-    <section ref={sectionRef} className="w-full bg-white py-12">
-      <div className="mx-auto max-w-7xl space-y-8 px-6 md:px-12">
-        <h2 className="text-2xl font-extrabold tracking-tight text-gray-900 md:text-3xl">
+    <section ref={sectionRef} className="w-full bg-surface py-12">
+      <div className="page-container space-y-8">
+        <h2 className="text-2xl font-extrabold tracking-tight text-ink md:text-3xl">
           Ưu đãi theo danh mục
         </h2>
 
@@ -60,10 +60,10 @@ export function BestDealsFilterSection() {
                   setPage(1);
                 }}
                 aria-pressed={isActive}
-                className={`whitespace-nowrap rounded-full px-6 py-2 text-xs font-semibold transition-all duration-200 ${
+                className={`whitespace-nowrap rounded-pill px-6 py-2 text-xs font-semibold transition-all duration-200 ${
                   isActive
-                    ? "bg-[#003d29] text-white shadow-sm"
-                    : "border border-gray-200 bg-white text-gray-700 hover:border-gray-400 hover:text-gray-900"
+                    ? "bg-primary text-white shadow-sm"
+                    : "border border-line bg-surface text-ink-secondary hover:border-gray-400 hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -77,19 +77,19 @@ export function BestDealsFilterSection() {
             {[...Array(PAGE_SIZE)].map((_, index) => (
               <div
                 key={index}
-                className="aspect-[3/4] animate-pulse rounded-2xl bg-gray-100"
+                className="aspect-[3/4] animate-pulse rounded-card bg-surface-inset"
               />
             ))}
           </div>
         ) : error ? (
           <p
             role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700"
+            className="rounded-card border border-danger-line bg-danger-surface p-6 text-sm text-danger"
           >
             Không tải được sản phẩm khuyến mãi. Vui lòng thử lại.
           </p>
         ) : products.length === 0 ? (
-          <p className="rounded-2xl border border-gray-200 bg-gray-50 p-10 text-center text-sm text-gray-600">
+          <p className="rounded-card border border-line bg-surface-muted p-10 text-center text-sm text-ink-secondary">
             Chưa có sản phẩm khuyến mãi trong danh mục này.
           </p>
         ) : (

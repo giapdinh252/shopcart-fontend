@@ -110,10 +110,10 @@ export default function OtpInput({
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onFocus={(e) => e.target.select()}
-          className={`min-w-0 flex-1 w-full max-w-11 h-12 text-center text-lg font-bold border rounded-xl focus:outline-none focus:ring-2 transition disabled:opacity-50 disabled:bg-gray-50 ${
+          className={`h-12 w-full min-w-0 max-w-11 flex-1 rounded-control border bg-surface text-center text-lg font-bold text-ink transition focus:outline-none focus:ring-2 disabled:bg-surface-muted disabled:opacity-50 ${
             hasError
-              ? "border-red-400 focus:ring-red-500"
-              : "border-gray-300 focus:ring-black"
+              ? "border-danger focus:ring-danger/20"
+              : "border-line-control focus:ring-primary/20"
           }`}
         />
       ))}

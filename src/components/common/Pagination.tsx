@@ -30,11 +30,13 @@ export function Pagination({
   page,
   totalPages,
   disabled = false,
+  label = "Phân trang sản phẩm",
   onChange,
 }: {
   page: number;
   totalPages: number;
   disabled?: boolean;
+  label?: string;
   onChange: (page: number) => void;
 }) {
   if (totalPages <= 1) return null;
@@ -42,14 +44,14 @@ export function Pagination({
   const items = buildPages(current, totalPages);
 
   const base =
-    "grid h-10 min-w-10 place-items-center rounded-full px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
-  const idle = "border border-gray-300 text-gray-700 hover:border-gray-900";
-  const active = "bg-[#003d29] text-white";
+    "grid h-10 min-w-10 place-items-center rounded-pill px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  const idle = "border border-line-strong bg-surface text-ink-secondary hover:border-primary";
+  const active = "bg-primary text-white";
 
   return (
     <nav
-      aria-label="Phân trang sản phẩm"
-      className="flex items-center justify-center gap-2 pt-4"
+      aria-label={label}
+      className="flex flex-wrap items-center justify-center gap-2 pt-4"
     >
       <button
         type="button"
@@ -61,29 +63,38 @@ export function Pagination({
         <ChevronLeft className="h-4 w-4" />
       </button>
 
-      {items.map((item, index) =>
-        typeof item === "number" ? (
-          <button
-            key={item}
-            type="button"
-            onClick={() => onChange(item)}
-            disabled={disabled}
-            aria-current={item === current ? "page" : undefined}
-            aria-label={`Trang ${item}`}
-            className={`${base} ${item === current ? active : idle}`}
-          >
-            {item}
-          </button>
-        ) : (
-          <span
-            key={`gap-${index}`}
-            aria-hidden="true"
-            className="px-1 text-sm text-gray-500"
-          >
-            …
-          </span>
-        ),
-      )}
+      <span
+        aria-live="polite"
+        className="px-2 text-sm font-semibold text-ink-secondary sm:hidden"
+      >
+        Trang {current}/{totalPages}
+      </span>
+
+      <div className="hidden items-center gap-2 sm:flex">
+        {items.map((item, index) =>
+          typeof item === "number" ? (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onChange(item)}
+              disabled={disabled}
+              aria-current={item === current ? "page" : undefined}
+              aria-label={`Trang ${item}`}
+              className={`${base} ${item === current ? active : idle}`}
+            >
+              {item}
+            </button>
+          ) : (
+            <span
+              key={`gap-${index}`}
+              aria-hidden="true"
+              className="px-1 text-sm text-ink-muted"
+            >
+              …
+            </span>
+          ),
+        )}
+      </div>
 
       <button
         type="button"

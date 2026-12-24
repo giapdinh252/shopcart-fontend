@@ -134,12 +134,12 @@ export default function ForgotPasswordForm({
           }
         }}
       >
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-secondary">
           Nhập OTP 6 số được gửi đến{" "}
           <strong className="break-all">{email}</strong>. Mã có hiệu lực 5 phút.
         </p>
         {message && (
-          <p role="status" className="text-sm text-green-700">
+          <p role="status" className="text-sm text-success">
             {message}
           </p>
         )}
@@ -153,12 +153,12 @@ export default function ForgotPasswordForm({
           hasError={!!error}
         />
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
         {failedAttempts >= 5 && (
-          <p role="status" className="text-sm text-red-700">
+          <p role="status" className="text-sm text-danger">
             Đã đủ 5 lần thử. Hãy yêu cầu mã mới.
           </p>
         )}
@@ -169,7 +169,7 @@ export default function ForgotPasswordForm({
             failedAttempts >= 5 ||
             otp.length !== 6
           }
-          className="w-full bg-black text-white rounded-xl py-3 disabled:opacity-50"
+          className="w-full bg-primary text-white rounded-control py-3 transition-colors hover:bg-primary-hover disabled:opacity-50"
         >
           {verify.isMutating ? "Đang xác minh..." : "Xác minh OTP"}
         </button>
@@ -179,7 +179,7 @@ export default function ForgotPasswordForm({
           onClick={() => {
             void sendOtp();
           }}
-          className="w-full border rounded-xl py-3 disabled:opacity-50"
+          className="w-full rounded-control border border-line-strong bg-surface py-3 transition-colors hover:border-primary disabled:opacity-50"
         >
           {forgot.isMutating
             ? "Đang gửi..."
@@ -221,7 +221,7 @@ export default function ForgotPasswordForm({
         void sendOtp();
       }}
     >
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-ink-secondary">
         Nhập email để nhận mã OTP khôi phục mật khẩu. Nếu chỉ dùng Google, hãy
         tiếp tục đăng nhập bằng Google.
       </p>
@@ -237,16 +237,16 @@ export default function ForgotPasswordForm({
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         required
-        className="w-full border border-gray-300 rounded-xl px-4 py-3"
+        className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
       />
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       <button
         disabled={forgot.isMutating || coolingDown}
-        className="w-full bg-black text-white rounded-xl py-3 disabled:opacity-50"
+        className="w-full bg-primary text-white rounded-control py-3 transition-colors hover:bg-primary-hover disabled:opacity-50"
       >
         {forgot.isMutating
           ? "Đang gửi..."

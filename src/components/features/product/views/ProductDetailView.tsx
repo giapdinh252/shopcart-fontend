@@ -98,22 +98,22 @@ export default function ProductDetailView() {
     : 0;
 
   return (
-    <div className="w-full bg-white py-6 md:py-10">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <div className="w-full bg-surface py-6 md:py-10">
+      <div className="page-container">
         {/* Breadcrumbs */}
-        <nav className="text-xs text-gray-500 font-medium mb-8 flex items-center flex-wrap gap-2">
-          <Link href="/" className="hover:text-gray-800 transition-colors">
+        <nav className="text-xs text-ink-muted font-medium mb-8 flex items-center flex-wrap gap-2">
+          <Link href="/" className="hover:text-ink transition-colors">
             Trang chủ
           </Link>
           <span>/</span>
           <Link
             href={`/categories/${product?.category?.slug || ""}`}
-            className="hover:text-gray-800 transition-colors"
+            className="hover:text-ink transition-colors"
           >
             {product?.category?.name || "Danh mục"}
           </Link>
           <span>/</span>
-          <span className="text-gray-900 font-bold">
+          <span className="text-ink font-bold">
             {product?.name || slug}
           </span>
         </nav>
@@ -158,12 +158,12 @@ export default function ProductDetailView() {
                 />
                 {!matchedVariant &&
                   Object.keys(effectiveSelected).length > 0 && (
-                    <p className="text-xs text-red-600 font-medium">
+                    <p className="text-xs text-danger font-medium">
                       Tổ hợp đã chọn hiện không có hàng.{" "}
                       <button
                         type="button"
                         onClick={resetSelection}
-                        className="underline hover:text-red-800"
+                        className="underline hover:text-danger"
                       >
                         Xóa lựa chọn
                       </button>

@@ -150,7 +150,7 @@ describe("ProductCard and QuickPurchaseModal", () => {
     expect(screen.getByText("5 màu")).toBeTruthy();
     expect(screen.queryByText("Màu sắc")).toBeNull();
     expect(screen.queryByText("Bộ nhớ")).toBeNull();
-    expect(screen.getByText("4.8 (121)")).toBeTruthy();
+    expect(screen.getByText("4,8 (121)")).toBeTruthy();
     expect(screen.getByLabelText("Đỏ")).toBeTruthy();
     const text = document.body.textContent ?? "";
     expect(text.indexOf("256GB")).toBeLessThan(text.indexOf("5 màu"));
@@ -190,7 +190,7 @@ describe("ProductCard and QuickPurchaseModal", () => {
     });
     renderCard(item);
     const chip = screen.getByTitle("M");
-    expect(chip.className).toContain("rounded-lg");
+    expect(chip.className).toContain("rounded-badge");
     expect(screen.getByText("Chưa có đánh giá")).toBeTruthy();
     const text = document.body.textContent ?? "";
     expect(text.indexOf("XL")).toBeLessThan(text.indexOf("4 màu"));
@@ -239,6 +239,24 @@ describe("ProductCard and QuickPurchaseModal", () => {
       ["/products/iphone-16-pro-max"],
       ["/products/iphone-16-pro-max"],
     ]);
+  });
+
+  it("wraps keyboard focus in quick purchase and restores the opener on Escape", async () => {
+    renderCard(product());
+    const opener = screen.getByRole("button", { name: "Mua ngay" });
+    opener.focus();
+    fireEvent.click(opener);
+    const modal = within(await screen.findByRole("dialog"));
+    const first = modal.getByRole("button", { name: "Đóng" });
+    const last = await modal.findByRole("button", { name: "Xem chi tiết sản phẩm" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it("selects the advertised SKU even when it is not the first available variant", async () => {

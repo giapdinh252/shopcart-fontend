@@ -75,9 +75,9 @@ const BRANDS = [
 
 export function BrandSection() {
   return (
-    <section className="w-full bg-white py-12">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">
+    <section className="w-full bg-surface py-12">
+      <div className="page-container">
+        <h2 className="text-2xl md:text-3xl font-extrabold text-ink mb-8">
           Choose By Brand
         </h2>
 
@@ -86,10 +86,10 @@ export function BrandSection() {
             <Link
               key={brand.id}
               href={`/brands/${brand.slug}`}
-              className="flex items-center gap-4 p-4 rounded-2xl bg-[#F6F7F8] hover:bg-gray-100 transition-colors"
+              className="flex items-center gap-4 rounded-card bg-surface-inset p-4 transition-colors hover:bg-line"
             >
               {/* Logo tròn */}
-              <div className="relative w-12 h-12 rounded-full overflow-hidden shrink-0 bg-white border border-gray-100 flex items-center justify-center">
+              <div className="relative w-12 h-12 rounded-pill overflow-hidden shrink-0 bg-surface border border-gray-100 flex items-center justify-center">
                 <Image
                   src={brand.logo}
                   alt={brand.name}
@@ -101,10 +101,10 @@ export function BrandSection() {
 
               {/* Tên thương hiệu và thông tin giao hàng */}
               <div className="flex flex-col">
-                <span className="font-bold text-gray-900 text-sm md:text-base leading-snug">
+                <span className="font-bold text-ink text-sm md:text-base leading-snug">
                   {brand.name}
                 </span>
-                <span className="text-xs text-gray-500 font-medium">
+                <span className="text-xs text-ink-muted font-medium">
                   {brand.deliveryTime}
                 </span>
               </div>

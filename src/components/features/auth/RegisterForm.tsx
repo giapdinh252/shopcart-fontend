@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { useAuthMutations } from "@/hooks/useAuth";
 import { useCountdown } from "@/hooks/useCountdown";
@@ -35,6 +35,7 @@ export default function RegisterForm({
   onSuccess,
   onSwitchToLogin,
 }: RegisterFormProps) {
+  const fieldId = useId();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -206,24 +207,24 @@ export default function RegisterForm({
             <div key={label} className="flex items-center gap-2">
               <div className="flex items-center gap-1.5">
                 <span
-                  className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center transition ${
+                  className={`w-6 h-6 rounded-pill text-xs font-bold flex items-center justify-center transition ${
                     done
-                      ? "bg-green-600 text-white"
+                      ? "bg-success text-white"
                       : active
-                        ? "bg-black text-white"
-                        : "bg-gray-200 text-gray-500"
+                        ? "bg-primary text-white"
+                        : "bg-surface-inset text-ink-muted"
                   }`}
                 >
                   {done ? "✓" : stepNumber}
                 </span>
                 <span
-                  className={`text-xs font-medium ${active ? "text-black" : "text-gray-400"}`}
+                  className={`text-xs font-medium ${active ? "text-ink" : "text-ink-muted"}`}
                 >
                   {label}
                 </span>
               </div>
               {i < STEP_LABELS.length - 1 && (
-                <div className="w-6 h-px bg-gray-200 mx-1" />
+                <div className="mx-1 h-px w-6 bg-line" />
               )}
             </div>
           );
@@ -236,29 +237,29 @@ export default function RegisterForm({
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full flex items-center justify-center gap-3 py-2.5 border border-gray-300 rounded-xl font-medium hover:bg-gray-50 transition mb-4 cursor-pointer"
+            className="w-full flex items-center justify-center gap-3 py-2.5 border border-line-strong rounded-control font-medium hover:bg-surface-muted transition mb-4 cursor-pointer"
           >
             <FcGoogle size={22} />
             <span>Đăng ký nhanh với Google</span>
           </button>
 
           <div className="flex items-center my-4">
-            <div className="flex-grow border-t border-gray-200"></div>
-            <span className="px-3 text-xs text-gray-400 uppercase">
+            <div className="flex-grow border-t border-line"></div>
+            <span className="px-3 text-xs text-ink-muted uppercase">
               Hoặc dùng email
             </span>
-            <div className="flex-grow border-t border-gray-200"></div>
+            <div className="flex-grow border-t border-line"></div>
           </div>
         </>
       )}
 
       {error && (
-        <p className="mb-4 px-4 py-2.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
+        <p className="mb-4 px-4 py-2.5 text-sm text-danger bg-danger-surface border border-danger-line rounded-control">
           {error}
         </p>
       )}
       {info && !error && (
-        <p className="mb-4 px-4 py-2.5 text-sm text-green-700 bg-green-50 border border-green-200 rounded-xl">
+        <p className="mb-4 px-4 py-2.5 text-sm text-success bg-success-surface border border-success-line rounded-control">
           {info}
         </p>
       )}
@@ -267,15 +268,16 @@ export default function RegisterForm({
       {step === 1 && (
         <form onSubmit={handleSendOtp} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase text-gray-600 mb-1">
+            <label htmlFor={`${fieldId}-email`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Email
             </label>
             <input
+              id={`${fieldId}-email`}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
               required
             />
           </div>
@@ -283,7 +285,7 @@ export default function RegisterForm({
           <button
             type="submit"
             disabled={sending}
-            className="w-full py-3 bg-black text-white rounded-xl font-semibold hover:bg-gray-800 transition disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 bg-primary text-white rounded-control font-semibold hover:bg-primary-hover transition disabled:opacity-50 cursor-pointer"
           >
             {sending ? "Đang gửi mã..." : "Gửi mã xác thực"}
           </button>
@@ -299,21 +301,21 @@ export default function RegisterForm({
           }}
           className="space-y-4"
         >
-          <div className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+          <div className="text-sm text-ink-secondary bg-surface-muted border border-line rounded-control px-4 py-3 flex items-center justify-between gap-2">
             <span className="truncate">
-              Mã đã gửi tới <strong className="text-black">{email}</strong>
+              Mã đã gửi tới <strong className="text-ink">{email}</strong>
             </span>
             <button
               type="button"
               onClick={handleEditEmail}
-              className="shrink-0 text-xs font-bold text-black underline hover:text-gray-700 cursor-pointer"
+              className="shrink-0 text-xs font-bold text-ink underline hover:text-ink-secondary cursor-pointer"
             >
               Sửa
             </button>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-gray-600 mb-2">
+            <label className="block text-xs font-semibold uppercase text-ink-secondary mb-2">
               Mã OTP (6 số)
             </label>
             <OtpInput
@@ -322,7 +324,7 @@ export default function RegisterForm({
               disabled={verifying}
               hasError={!!error}
             />
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-ink-muted mt-2">
               Nhập đủ 6 số để tự động xác thực, hoặc bấm nút bên dưới.
             </p>
           </div>
@@ -330,12 +332,12 @@ export default function RegisterForm({
           <button
             type="submit"
             disabled={verifying || otp.length !== OTP_LENGTH}
-            className="w-full py-3 bg-black text-white rounded-xl font-semibold hover:bg-gray-800 transition disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 bg-primary text-white rounded-control font-semibold hover:bg-primary-hover transition disabled:opacity-50 cursor-pointer"
           >
             {verifying ? "Đang xác thực..." : "Xác thực"}
           </button>
 
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm text-ink-secondary">
             {isCounting ? (
               <>Gửi lại mã sau {secondsLeft}s</>
             ) : (
@@ -343,7 +345,7 @@ export default function RegisterForm({
                 type="button"
                 onClick={handleResend}
                 disabled={sending}
-                className="font-bold text-black underline hover:text-gray-700 disabled:opacity-50 cursor-pointer"
+                className="font-bold text-ink underline hover:text-ink-secondary disabled:opacity-50 cursor-pointer"
               >
                 {sending ? "Đang gửi..." : "Gửi lại mã"}
               </button>
@@ -355,51 +357,54 @@ export default function RegisterForm({
       {/* Bước 3: họ tên + mật khẩu */}
       {step === 3 && (
         <form onSubmit={handleCompleteRegister} className="space-y-4">
-          <div className="text-sm text-gray-600 bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-            Email <strong className="text-black">{email}</strong> đã được xác
+          <div className="text-sm text-ink-secondary bg-success-surface border border-success-line rounded-control px-4 py-3">
+            Email <strong className="text-ink">{email}</strong> đã được xác
             thực ✓
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-gray-600 mb-1">
+            <label htmlFor={`${fieldId}-name`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Họ và tên
             </label>
             <input
+              id={`${fieldId}-name`}
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Nguyen Dinh Giap"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
               required
               minLength={2}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-gray-600 mb-1">
+            <label htmlFor={`${fieldId}-password`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Mật khẩu
             </label>
             <input
+              id={`${fieldId}-password`}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Tối thiểu 8 ký tự, gồm hoa + thường + số"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
               required
               minLength={8}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-gray-600 mb-1">
+            <label htmlFor={`${fieldId}-confirm`} className="block text-xs font-semibold uppercase text-ink-secondary mb-1">
               Nhập lại mật khẩu
             </label>
             <input
+              id={`${fieldId}-confirm`}
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full rounded-control border border-line-control bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-ink-muted focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
               required
             />
           </div>
@@ -407,7 +412,7 @@ export default function RegisterForm({
           <button
             type="submit"
             disabled={registering}
-            className="w-full py-3 bg-black text-white rounded-xl font-semibold hover:bg-gray-800 transition disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 bg-primary text-white rounded-control font-semibold hover:bg-primary-hover transition disabled:opacity-50 cursor-pointer"
           >
             {registering ? "Đang tạo tài khoản..." : "Hoàn tất đăng ký"}
           </button>
@@ -415,12 +420,12 @@ export default function RegisterForm({
       )}
 
       {onSwitchToLogin && (
-        <p className="text-center text-sm text-gray-600 mt-6">
+        <p className="text-center text-sm text-ink-secondary mt-6">
           Đã có tài khoản?{" "}
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="font-bold text-black underline hover:text-gray-700 cursor-pointer"
+            className="font-bold text-ink underline hover:text-ink-secondary cursor-pointer"
           >
             Đăng nhập
           </button>

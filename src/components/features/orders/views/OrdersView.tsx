@@ -22,11 +22,11 @@ export default function OrdersView() {
   if (!isHydrated) return <OrdersSkeleton />;
   if (!isAuthenticated) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-16 text-center space-y-4">
+      <div className="page-container [--page-max:48rem] space-y-4 py-16 text-center">
         <h1 className="text-2xl font-extrabold">Đơn hàng của tôi</h1>
         <button
           onClick={() => openAuthModal("login")}
-          className="bg-[#003d29] text-white text-sm font-bold px-6 py-3 rounded-full"
+          className="bg-primary text-white text-sm font-bold px-6 py-3 rounded-pill"
         >
           Đăng nhập
         </button>
@@ -38,17 +38,17 @@ export default function OrdersView() {
   const currentPage = Math.min(Math.max(1, data?.page ?? page), totalPages);
 
   return (
-    <div className="w-full bg-[#FAFAFA] min-h-screen py-8">
-      <div className="max-w-5xl mx-auto px-6 space-y-6">
+    <div className="w-full bg-surface-muted min-h-screen py-8">
+      <div className="page-container [--page-max:64rem] space-y-6">
         <OrdersBreadcrumb
-          trail={<span className="font-bold text-gray-900">Đơn hàng</span>}
+          trail={<span className="font-bold text-ink">Đơn hàng</span>}
         />
         <h1 className="text-2xl font-extrabold">Đơn hàng của tôi</h1>
 
         {isLoading ? (
-          <OrdersSkeleton />
+          <OrdersSkeleton embedded />
         ) : error ? (
-          <p className="text-sm text-red-600">Tải đơn hàng thất bại.</p>
+          <p className="text-sm text-danger">Tải đơn hàng thất bại.</p>
         ) : !data?.data?.length ? (
           <OrdersEmptyState />
         ) : (
